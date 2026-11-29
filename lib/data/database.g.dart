@@ -850,6 +850,18 @@ class $CustomersTable extends Customers
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _lastRemindedAtMeta = const VerificationMeta(
+    'lastRemindedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastRemindedAt =
+      GeneratedColumn<DateTime>(
+        'last_reminded_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -868,6 +880,7 @@ class $CustomersTable extends Customers
     name,
     phone,
     balancePaise,
+    lastRemindedAt,
     createdAt,
   ];
   @override
@@ -910,6 +923,15 @@ class $CustomersTable extends Customers
         ),
       );
     }
+    if (data.containsKey('last_reminded_at')) {
+      context.handle(
+        _lastRemindedAtMeta,
+        lastRemindedAt.isAcceptableOrUnknown(
+          data['last_reminded_at']!,
+          _lastRemindedAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -945,6 +967,10 @@ class $CustomersTable extends Customers
         DriftSqlType.int,
         data['${effectivePrefix}balance_paise'],
       )!,
+      lastRemindedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_reminded_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -965,12 +991,16 @@ class Customer extends DataClass implements Insertable<Customer> {
 
   /// Amount the customer owes. Kept in sync by the ledger (part 2).
   final int balancePaise;
+
+  /// When the owner last opened a reminder message for this customer.
+  final DateTime? lastRemindedAt;
   final DateTime createdAt;
   const Customer({
     required this.id,
     required this.name,
     required this.phone,
     required this.balancePaise,
+    this.lastRemindedAt,
     required this.createdAt,
   });
   @override
@@ -980,6 +1010,9 @@ class Customer extends DataClass implements Insertable<Customer> {
     map['name'] = Variable<String>(name);
     map['phone'] = Variable<String>(phone);
     map['balance_paise'] = Variable<int>(balancePaise);
+    if (!nullToAbsent || lastRemindedAt != null) {
+      map['last_reminded_at'] = Variable<DateTime>(lastRemindedAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -990,6 +1023,9 @@ class Customer extends DataClass implements Insertable<Customer> {
       name: Value(name),
       phone: Value(phone),
       balancePaise: Value(balancePaise),
+      lastRemindedAt: lastRemindedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastRemindedAt),
       createdAt: Value(createdAt),
     );
   }
@@ -1004,6 +1040,7 @@ class Customer extends DataClass implements Insertable<Customer> {
       name: serializer.fromJson<String>(json['name']),
       phone: serializer.fromJson<String>(json['phone']),
       balancePaise: serializer.fromJson<int>(json['balancePaise']),
+      lastRemindedAt: serializer.fromJson<DateTime?>(json['lastRemindedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1015,6 +1052,7 @@ class Customer extends DataClass implements Insertable<Customer> {
       'name': serializer.toJson<String>(name),
       'phone': serializer.toJson<String>(phone),
       'balancePaise': serializer.toJson<int>(balancePaise),
+      'lastRemindedAt': serializer.toJson<DateTime?>(lastRemindedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1024,12 +1062,16 @@ class Customer extends DataClass implements Insertable<Customer> {
     String? name,
     String? phone,
     int? balancePaise,
+    Value<DateTime?> lastRemindedAt = const Value.absent(),
     DateTime? createdAt,
   }) => Customer(
     id: id ?? this.id,
     name: name ?? this.name,
     phone: phone ?? this.phone,
     balancePaise: balancePaise ?? this.balancePaise,
+    lastRemindedAt: lastRemindedAt.present
+        ? lastRemindedAt.value
+        : this.lastRemindedAt,
     createdAt: createdAt ?? this.createdAt,
   );
   Customer copyWithCompanion(CustomersCompanion data) {
@@ -1040,6 +1082,9 @@ class Customer extends DataClass implements Insertable<Customer> {
       balancePaise: data.balancePaise.present
           ? data.balancePaise.value
           : this.balancePaise,
+      lastRemindedAt: data.lastRemindedAt.present
+          ? data.lastRemindedAt.value
+          : this.lastRemindedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1051,13 +1096,15 @@ class Customer extends DataClass implements Insertable<Customer> {
           ..write('name: $name, ')
           ..write('phone: $phone, ')
           ..write('balancePaise: $balancePaise, ')
+          ..write('lastRemindedAt: $lastRemindedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, phone, balancePaise, createdAt);
+  int get hashCode =>
+      Object.hash(id, name, phone, balancePaise, lastRemindedAt, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1066,6 +1113,7 @@ class Customer extends DataClass implements Insertable<Customer> {
           other.name == this.name &&
           other.phone == this.phone &&
           other.balancePaise == this.balancePaise &&
+          other.lastRemindedAt == this.lastRemindedAt &&
           other.createdAt == this.createdAt);
 }
 
@@ -1074,12 +1122,14 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
   final Value<String> name;
   final Value<String> phone;
   final Value<int> balancePaise;
+  final Value<DateTime?> lastRemindedAt;
   final Value<DateTime> createdAt;
   const CustomersCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.phone = const Value.absent(),
     this.balancePaise = const Value.absent(),
+    this.lastRemindedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   CustomersCompanion.insert({
@@ -1087,6 +1137,7 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
     required String name,
     required String phone,
     this.balancePaise = const Value.absent(),
+    this.lastRemindedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        phone = Value(phone);
@@ -1095,6 +1146,7 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
     Expression<String>? name,
     Expression<String>? phone,
     Expression<int>? balancePaise,
+    Expression<DateTime>? lastRemindedAt,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -1102,6 +1154,7 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
       if (name != null) 'name': name,
       if (phone != null) 'phone': phone,
       if (balancePaise != null) 'balance_paise': balancePaise,
+      if (lastRemindedAt != null) 'last_reminded_at': lastRemindedAt,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -1111,6 +1164,7 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
     Value<String>? name,
     Value<String>? phone,
     Value<int>? balancePaise,
+    Value<DateTime?>? lastRemindedAt,
     Value<DateTime>? createdAt,
   }) {
     return CustomersCompanion(
@@ -1118,6 +1172,7 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
       name: name ?? this.name,
       phone: phone ?? this.phone,
       balancePaise: balancePaise ?? this.balancePaise,
+      lastRemindedAt: lastRemindedAt ?? this.lastRemindedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1137,6 +1192,9 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
     if (balancePaise.present) {
       map['balance_paise'] = Variable<int>(balancePaise.value);
     }
+    if (lastRemindedAt.present) {
+      map['last_reminded_at'] = Variable<DateTime>(lastRemindedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1150,6 +1208,7 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
           ..write('name: $name, ')
           ..write('phone: $phone, ')
           ..write('balancePaise: $balancePaise, ')
+          ..write('lastRemindedAt: $lastRemindedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3576,6 +3635,7 @@ typedef $$CustomersTableCreateCompanionBuilder = CustomersCompanion Function({
   required String name,
   required String phone,
   Value<int> balancePaise,
+  Value<DateTime?> lastRemindedAt,
   Value<DateTime> createdAt,
 });
 typedef $$CustomersTableUpdateCompanionBuilder = CustomersCompanion Function({
@@ -3583,6 +3643,7 @@ typedef $$CustomersTableUpdateCompanionBuilder = CustomersCompanion Function({
   Value<String> name,
   Value<String> phone,
   Value<int> balancePaise,
+  Value<DateTime?> lastRemindedAt,
   Value<DateTime> createdAt,
 });
 
@@ -3635,6 +3696,11 @@ class $$CustomersTableFilterComposer
 
   ColumnFilters<int> get balancePaise => $composableBuilder(
     column: $table.balancePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastRemindedAt => $composableBuilder(
+    column: $table.lastRemindedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3698,6 +3764,11 @@ class $$CustomersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get lastRemindedAt => $composableBuilder(
+    column: $table.lastRemindedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3724,6 +3795,11 @@ class $$CustomersTableAnnotationComposer
 
   GeneratedColumn<int> get balancePaise => $composableBuilder(
     column: $table.balancePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastRemindedAt => $composableBuilder(
+    column: $table.lastRemindedAt,
     builder: (column) => column,
   );
 
@@ -3788,12 +3864,14 @@ class $$CustomersTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> phone = const Value.absent(),
                 Value<int> balancePaise = const Value.absent(),
+                Value<DateTime?> lastRemindedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CustomersCompanion(
                 id: id,
                 name: name,
                 phone: phone,
                 balancePaise: balancePaise,
+                lastRemindedAt: lastRemindedAt,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -3802,12 +3880,14 @@ class $$CustomersTableTableManager
                 required String name,
                 required String phone,
                 Value<int> balancePaise = const Value.absent(),
+                Value<DateTime?> lastRemindedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CustomersCompanion.insert(
                 id: id,
                 name: name,
                 phone: phone,
                 balancePaise: balancePaise,
+                lastRemindedAt: lastRemindedAt,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

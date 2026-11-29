@@ -5,9 +5,11 @@ import '../../data/customer_repository.dart';
 import '../../data/database.dart';
 import '../../data/bill_repository.dart';
 import '../../data/ledger_repository.dart';
+import '../../data/overdue_repository.dart';
 import '../../data/settings_repository.dart';
 import '../../data/tables/ledger_entries.dart';
 import '../billing/bill_view_page.dart';
+import 'remind_sheet.dart';
 import 'settle_page.dart';
 
 class _AmountResult {
@@ -30,11 +32,13 @@ class CustomerDetailPage extends StatefulWidget {
     required this.ledger,
     required this.bills,
     required this.settings,
+    required this.overdue,
   });
   final int customerId;
   final LedgerRepository ledger;
   final BillRepository bills;
   final SettingsRepository settings;
+  final OverdueRepository overdue;
 
   @override
   State<CustomerDetailPage> createState() => _CustomerDetailPageState();
@@ -95,6 +99,13 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
 
   Future<void> _settle(Customer c) => _openSettle(c, SettleMode.full);
 
+  Future<void> _remind(Customer c) => showReminder(
+        context,
+        customer: c,
+        settings: widget.settings,
+        overdue: widget.overdue,
+      );
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<Customer?>(
@@ -112,6 +123,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                       onCredit: _addCredit,
                       onPayment: () => _receivePayment(c),
                       onSettle: () => _settle(c),
+                      onRemind: () => _remind(c),
                     ),
                     const Padding(
                       padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -169,11 +181,13 @@ class _Header extends StatelessWidget {
     required this.onCredit,
     required this.onPayment,
     required this.onSettle,
+    required this.onRemind,
   });
   final Customer customer;
   final VoidCallback onCredit;
   final VoidCallback onPayment;
   final VoidCallback onSettle;
+  final VoidCallback onRemind;
 
   @override
   Widget build(BuildContext context) {
@@ -219,6 +233,12 @@ class _Header extends StatelessWidget {
                     onPressed: onSettle,
                     icon: const Icon(Icons.done_all),
                     label: const Text('Settle in full'),
+                  ),
+                if (owes)
+                  OutlinedButton.icon(
+                    onPressed: onRemind,
+                    icon: const Icon(Icons.chat_outlined),
+                    label: const Text('Send reminder'),
                   ),
               ],
             ),

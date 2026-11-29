@@ -8,8 +8,10 @@ import '../../data/bill_repository.dart';
 import '../../data/customer_repository.dart';
 import '../../data/database.dart';
 import '../../data/ledger_repository.dart';
+import '../../data/overdue_repository.dart';
 import '../../data/settings_repository.dart';
 import 'customer_detail_page.dart';
+import 'remind_sheet.dart';
 
 class KhataScreen extends StatefulWidget {
   const KhataScreen(
@@ -17,11 +19,13 @@ class KhataScreen extends StatefulWidget {
       required this.repo,
       required this.ledger,
       required this.bills,
-      required this.settings});
+      required this.settings,
+      required this.overdue});
   final CustomerRepository repo;
   final LedgerRepository ledger;
   final BillRepository bills;
   final SettingsRepository settings;
+  final OverdueRepository overdue;
 
   @override
   State<KhataScreen> createState() => _KhataScreenState();
@@ -30,6 +34,9 @@ class KhataScreen extends StatefulWidget {
 class _KhataScreenState extends State<KhataScreen> {
   late final Stream<List<Customer>> _customers = widget.repo.watchAll();
   final _search = TextEditingController();
+  late final Stream<List<OverdueItem>> _overdue = widget.overdue.watch();
+  bool _overdueView = false;
+  int _minDays = 0;
 
   @override
   void dispose() {
@@ -65,6 +72,116 @@ class _KhataScreenState extends State<KhataScreen> {
     if (saved == true && mounted) {
       _toast(customer == null ? 'Customer added' : 'Customer updated');
     }
+  }
+
+  void _openDetail(Customer c) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CustomerDetailPage(
+            customerId: c.id,
+            ledger: widget.ledger,
+            bills: widget.bills,
+            settings: widget.settings,
+            overdue: widget.overdue,
+          ),
+        ),
+      );
+
+  Future<void> _remind(Customer c) => showReminder(
+        context,
+        customer: c,
+        settings: widget.settings,
+        overdue: widget.overdue,
+      );
+
+  Widget _viewToggle() {
+    const steps = [
+      (0, 'All due'),
+      (7, '7+ days'),
+      (15, '15+ days'),
+      (30, '30+ days'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment<bool>(
+                    value: false, label: Text('All customers')),
+                ButtonSegment<bool>(
+                    value: true,
+                    icon: Icon(Icons.notifications_active_outlined),
+                    label: Text('Overdue')),
+              ],
+              selected: {_overdueView},
+              onSelectionChanged: (s) =>
+                  setState(() => _overdueView = s.first),
+            ),
+          ),
+          if (_overdueView)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final s in steps)
+                    ChoiceChip(
+                      label: Text(s.$2),
+                      selected: _minDays == s.$1,
+                      onSelected: (_) => setState(() => _minDays = s.$1),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _overdueList() {
+    return StreamBuilder<List<OverdueItem>>(
+      stream: _overdue,
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final q = _search.text.trim().toLowerCase();
+        final all = snap.data!;
+        final list = all
+            .where((o) =>
+                o.days >= _minDays &&
+                (q.isEmpty ||
+                    o.customer.name.toLowerCase().contains(q) ||
+                    o.customer.phone.contains(q)))
+            .toList();
+        if (list.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                all.isEmpty
+                    ? 'Nobody owes money right now'
+                    : 'No one matches this filter',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+          itemCount: list.length,
+          itemBuilder: (_, i) => _OverdueTile(
+            item: list[i],
+            onTap: () => _openDetail(list[i].customer),
+            onRemind: () => _remind(list[i].customer),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _delete(Customer c) async {
@@ -120,8 +237,11 @@ class _KhataScreenState extends State<KhataScreen> {
               ),
             ),
           ),
+          _viewToggle(),
           Expanded(
-            child: StreamBuilder<List<Customer>>(
+            child: _overdueView
+                ? _overdueList()
+                : StreamBuilder<List<Customer>>(
               stream: _customers,
               builder: (context, snap) {
                 if (!snap.hasData) {
@@ -154,11 +274,13 @@ class _KhataScreenState extends State<KhataScreen> {
                           ledger: widget.ledger,
                           bills: widget.bills,
                           settings: widget.settings,
+                          overdue: widget.overdue,
                         ),
                       ),
                     ),
                     onEdit: () => _openForm(customer: list[i]),
                     onDelete: () => _delete(list[i]),
+                    onRemind: () => _remind(list[i]),
                   ),
                 );
               },
@@ -176,11 +298,13 @@ class _CustomerTile extends StatelessWidget {
     required this.onTap,
     required this.onEdit,
     required this.onDelete,
+    required this.onRemind,
   });
   final Customer customer;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onRemind;
 
   @override
   Widget build(BuildContext context) {
@@ -215,10 +339,17 @@ class _CustomerTile extends StatelessWidget {
               ],
             ),
             PopupMenuButton<String>(
-              onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
+              onSelected: (v) {
+                if (v == 'edit') onEdit();
+                if (v == 'remind') onRemind();
+                if (v == 'delete') onDelete();
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                if (owes)
+                  const PopupMenuItem(
+                      value: 'remind', child: Text('Send reminder')),
+                const PopupMenuItem(value: 'delete', child: Text('Delete')),
               ],
             ),
           ],
@@ -347,6 +478,98 @@ class _CustomerDialogState extends State<_CustomerDialog> {
           child: const Text('Save'),
         ),
       ],
+    );
+  }
+}
+
+class _OverdueTile extends StatelessWidget {
+  const _OverdueTile({
+    required this.item,
+    required this.onTap,
+    required this.onRemind,
+  });
+  final OverdueItem item;
+  final VoidCallback onTap;
+  final VoidCallback onRemind;
+
+  String get _since {
+    final d = item.days;
+    if (d == 0) return item.neverPaid ? 'Credit given today' : 'Paid today';
+    final n = d == 1 ? '1 day' : '$d days';
+    return item.neverPaid ? '$n since first credit' : '$n since last payment';
+  }
+
+  String get _reminded {
+    final r = item.lastReminded;
+    if (r == null) return 'Not reminded yet';
+    final d = OverdueRepository.daysBetween(r, DateTime.now());
+    if (d <= 0) return 'Reminded today';
+    if (d == 1) return 'Reminded yesterday';
+    return 'Reminded $d days ago';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = item.customer;
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(child: Text(c.name.trim()[0].toUpperCase())),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.name, style: theme.textTheme.titleMedium),
+                        Text(c.phone),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatRupees(c.balancePaise),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Colors.red.shade700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_since,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(_reminded, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: onRemind,
+                    icon: const Icon(Icons.chat_outlined, size: 18),
+                    label: const Text('Remind'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

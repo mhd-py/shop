@@ -12,6 +12,7 @@ import 'data/product_repository.dart';
 import 'features/inventory/inventory_screen.dart';
 import 'data/settings_repository.dart';
 import 'data/ledger_repository.dart';
+import 'data/overdue_repository.dart';
 import 'data/pin_repository.dart';
 import 'features/lock/lock_gate.dart';
 
@@ -96,6 +97,7 @@ class _MainNavigationState extends State<MainNavigation> {
       ledger: LedgerRepository(widget.database),
       bills: BillRepository(widget.database),
       settings: SettingsRepository(widget.database),
+      overdue: OverdueRepository(widget.database),
     ),
     ReportsScreen(
       reports: ReportRepository(widget.database),
