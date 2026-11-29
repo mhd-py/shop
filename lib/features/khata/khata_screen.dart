@@ -1,15 +1,27 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart'
+    as picker;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../data/bill_repository.dart';
 import '../../data/customer_repository.dart';
 import '../../data/database.dart';
 import '../../data/ledger_repository.dart';
+import '../../data/settings_repository.dart';
 import 'customer_detail_page.dart';
 
 class KhataScreen extends StatefulWidget {
-  const KhataScreen({super.key, required this.repo, required this.ledger});
+  const KhataScreen(
+      {super.key,
+      required this.repo,
+      required this.ledger,
+      required this.bills,
+      required this.settings});
   final CustomerRepository repo;
   final LedgerRepository ledger;
+  final BillRepository bills;
+  final SettingsRepository settings;
 
   @override
   State<KhataScreen> createState() => _KhataScreenState();
@@ -140,6 +152,8 @@ class _KhataScreenState extends State<KhataScreen> {
                         builder: (_) => CustomerDetailPage(
                           customerId: list[i].id,
                           ledger: widget.ledger,
+                          bills: widget.bills,
+                          settings: widget.settings,
                         ),
                       ),
                     ),
@@ -239,6 +253,30 @@ class _CustomerDialogState extends State<_CustomerDialog> {
     super.dispose();
   }
 
+  Future<void> _pickContact() async {
+    try {
+      final c = await picker.FlutterNativeContactPicker().selectPhoneNumber();
+      if (c == null || !mounted) return;
+      final numbers = c.phoneNumbers ?? const <String>[];
+      final raw = c.selectedPhoneNumber ??
+          (numbers.isEmpty ? null : numbers.first);
+      if (raw == null) {
+        setState(() => _serverError = 'That contact has no phone number');
+        return;
+      }
+      setState(() {
+        _serverError = null;
+        _phone.text = CustomerRepository.normalizePhone(raw);
+        final n = c.fullName?.trim();
+        if (n != null && n.isNotEmpty) _name.text = n;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _serverError = 'Could not open your contacts');
+      }
+    }
+  }
+
   Future<void> _submit() async {
     setState(() => _serverError = null);
     if (!_formKey.currentState!.validate()) return;
@@ -264,6 +302,17 @@ class _CustomerDialogState extends State<_CustomerDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.customer == null && !kIsWeb) ...[
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : _pickContact,
+                  icon: const Icon(Icons.contacts_outlined),
+                  label: const Text('Choose from contacts'),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,

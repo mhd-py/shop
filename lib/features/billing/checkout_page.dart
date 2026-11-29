@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/money.dart';
-import '../../core/upi.dart';
 import '../../data/bill_repository.dart';
 import '../../data/customer_repository.dart';
 import '../../data/database.dart';
@@ -10,6 +8,7 @@ import '../../data/settings_repository.dart';
 import '../../data/tables/bill_items.dart';
 import '../../data/tables/bills.dart';
 import 'cart.dart';
+import 'payment_panels.dart';
 
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({
@@ -29,8 +28,6 @@ class CheckoutPage extends StatefulWidget {
 }
 
 class _CheckoutPageState extends State<CheckoutPage> {
-  static const _quick = [5000, 10000, 20000, 50000];
-
   final _received = TextEditingController();
   final _search = TextEditingController();
   late final int _subtotal = widget.cart.total;
@@ -41,8 +38,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
   bool get _discountOk => _discountPaise >= 0 && _discountPaise < _subtotal;
   int get _total => _discountOk ? _subtotal - _discountPaise : _subtotal;
   late final List<CartLine> _lines = widget.cart.toLines();
-  late final Stream<String> _upiId = widget.settings.watchUpiId();
-  late final Stream<String> _shopName = widget.settings.watchShopName();
   late final Stream<List<Customer>> _customers = widget.customers.watchAll();
   PaymentMethod _method = PaymentMethod.cash;
   int? _customerId;
@@ -239,113 +234,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   // ---------- method sections ----------
 
-  Widget _cashSection() {
-    final change = _receivedPaise - _total;
-    final quick = _quick.where((q) => q >= _total).toList();
-    final empty = _received.text.trim().isEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _received,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'Cash received',
-            prefixText: '₹ ',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            ActionChip(
-              label: const Text('Exact'),
-              onPressed: () => setState(
-                  () => _received.text = (_total / 100).toStringAsFixed(2)),
-            ),
-            for (final q in quick)
-              ActionChip(
-                label: Text('₹${q ~/ 100}'),
-                onPressed: () =>
-                    setState(() => _received.text = '${q ~/ 100}'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _receivedPaise < _total
-                ? _row(empty ? 'Change' : 'Still needed',
-                    empty ? '—' : formatRupees(_total - _receivedPaise),
-                    big: true)
-                : _row('Change to return', formatRupees(change), big: true),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _cashSection() => CashPanel(
+        controller: _received,
+        totalPaise: _total,
+        onChanged: () => setState(() {}),
+      );
 
-  Widget _upiSection() {
-    final theme = Theme.of(context);
-    return StreamBuilder<String>(
-      stream: _upiId,
-      initialData: '',
-      builder: (context, upiSnap) {
-        final upi = upiSnap.data ?? '';
-        if (validateUpiId(upi) != null) {
-          return Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'No UPI ID is set. Open the Settings tab, add your UPI ID, '
-                'then come back to show the QR code.\n\n'
-                'If the customer has already paid some other way, you can '
-                'still tap "Payment received".',
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-          );
-        }
-        return StreamBuilder<String>(
-          stream: _shopName,
-          initialData: '',
-          builder: (context, nameSnap) {
-            final uri = buildUpiUri(
-                upiId: upi, name: nameSnap.data ?? '', amountPaise: _total);
-            return Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Text('Ask the customer to scan and pay',
-                        style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 12),
-                    QrImageView(
-                      data: uri,
-                      size: 220,
-                      backgroundColor: Colors.white,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(formatRupees(_total),
-                        style: theme.textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    Text(upi, style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
+  Widget _upiSection() =>
+      UpiPanel(settings: widget.settings, totalPaise: _total);
 
   Widget _khataSection() {
     final theme = Theme.of(context);

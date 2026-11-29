@@ -1229,6 +1229,15 @@ class $LedgerEntriesTable extends LedgerEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<LedgerMethod?, String> method =
+      GeneratedColumn<String>(
+        'method',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<LedgerMethod?>($LedgerEntriesTable.$convertermethodn);
   static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
   @override
   late final GeneratedColumn<int> billId = GeneratedColumn<int>(
@@ -1258,6 +1267,7 @@ class $LedgerEntriesTable extends LedgerEntries
     amountPaise,
     balanceAfterPaise,
     note,
+    method,
     billId,
     createdAt,
   ];
@@ -1359,6 +1369,12 @@ class $LedgerEntriesTable extends LedgerEntries
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      method: $LedgerEntriesTable.$convertermethodn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}method'],
+        ),
+      ),
       billId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}bill_id'],
@@ -1377,6 +1393,10 @@ class $LedgerEntriesTable extends LedgerEntries
 
   static JsonTypeConverter2<LedgerType, String, String> $convertertype =
       const EnumNameConverter<LedgerType>(LedgerType.values);
+  static JsonTypeConverter2<LedgerMethod, String, String> $convertermethod =
+      const EnumNameConverter<LedgerMethod>(LedgerMethod.values);
+  static JsonTypeConverter2<LedgerMethod?, String?, String?> $convertermethodn =
+      JsonTypeConverter2.asNullable($convertermethod);
 }
 
 class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
@@ -1389,6 +1409,9 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
   final int balanceAfterPaise;
   final String? note;
 
+  /// Cash or UPI for payments. Null for credits and older entries.
+  final LedgerMethod? method;
+
   /// Filled by Billing later, when a credit comes from a bill.
   final int? billId;
   final DateTime createdAt;
@@ -1399,6 +1422,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     required this.amountPaise,
     required this.balanceAfterPaise,
     this.note,
+    this.method,
     this.billId,
     required this.createdAt,
   });
@@ -1417,6 +1441,11 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    if (!nullToAbsent || method != null) {
+      map['method'] = Variable<String>(
+        $LedgerEntriesTable.$convertermethodn.toSql(method),
+      );
+    }
     if (!nullToAbsent || billId != null) {
       map['bill_id'] = Variable<int>(billId);
     }
@@ -1432,6 +1461,9 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
       amountPaise: Value(amountPaise),
       balanceAfterPaise: Value(balanceAfterPaise),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      method: method == null && nullToAbsent
+          ? const Value.absent()
+          : Value(method),
       billId: billId == null && nullToAbsent
           ? const Value.absent()
           : Value(billId),
@@ -1453,6 +1485,9 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
       amountPaise: serializer.fromJson<int>(json['amountPaise']),
       balanceAfterPaise: serializer.fromJson<int>(json['balanceAfterPaise']),
       note: serializer.fromJson<String?>(json['note']),
+      method: $LedgerEntriesTable.$convertermethodn.fromJson(
+        serializer.fromJson<String?>(json['method']),
+      ),
       billId: serializer.fromJson<int?>(json['billId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1469,6 +1504,9 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
       'amountPaise': serializer.toJson<int>(amountPaise),
       'balanceAfterPaise': serializer.toJson<int>(balanceAfterPaise),
       'note': serializer.toJson<String?>(note),
+      'method': serializer.toJson<String?>(
+        $LedgerEntriesTable.$convertermethodn.toJson(method),
+      ),
       'billId': serializer.toJson<int?>(billId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1481,6 +1519,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     int? amountPaise,
     int? balanceAfterPaise,
     Value<String?> note = const Value.absent(),
+    Value<LedgerMethod?> method = const Value.absent(),
     Value<int?> billId = const Value.absent(),
     DateTime? createdAt,
   }) => LedgerEntry(
@@ -1490,6 +1529,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     amountPaise: amountPaise ?? this.amountPaise,
     balanceAfterPaise: balanceAfterPaise ?? this.balanceAfterPaise,
     note: note.present ? note.value : this.note,
+    method: method.present ? method.value : this.method,
     billId: billId.present ? billId.value : this.billId,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1507,6 +1547,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           ? data.balanceAfterPaise.value
           : this.balanceAfterPaise,
       note: data.note.present ? data.note.value : this.note,
+      method: data.method.present ? data.method.value : this.method,
       billId: data.billId.present ? data.billId.value : this.billId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -1521,6 +1562,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           ..write('amountPaise: $amountPaise, ')
           ..write('balanceAfterPaise: $balanceAfterPaise, ')
           ..write('note: $note, ')
+          ..write('method: $method, ')
           ..write('billId: $billId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1535,6 +1577,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     amountPaise,
     balanceAfterPaise,
     note,
+    method,
     billId,
     createdAt,
   );
@@ -1548,6 +1591,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           other.amountPaise == this.amountPaise &&
           other.balanceAfterPaise == this.balanceAfterPaise &&
           other.note == this.note &&
+          other.method == this.method &&
           other.billId == this.billId &&
           other.createdAt == this.createdAt);
 }
@@ -1559,6 +1603,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
   final Value<int> amountPaise;
   final Value<int> balanceAfterPaise;
   final Value<String?> note;
+  final Value<LedgerMethod?> method;
   final Value<int?> billId;
   final Value<DateTime> createdAt;
   const LedgerEntriesCompanion({
@@ -1568,6 +1613,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     this.amountPaise = const Value.absent(),
     this.balanceAfterPaise = const Value.absent(),
     this.note = const Value.absent(),
+    this.method = const Value.absent(),
     this.billId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -1578,6 +1624,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     required int amountPaise,
     required int balanceAfterPaise,
     this.note = const Value.absent(),
+    this.method = const Value.absent(),
     this.billId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : customerId = Value(customerId),
@@ -1591,6 +1638,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     Expression<int>? amountPaise,
     Expression<int>? balanceAfterPaise,
     Expression<String>? note,
+    Expression<String>? method,
     Expression<int>? billId,
     Expression<DateTime>? createdAt,
   }) {
@@ -1601,6 +1649,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
       if (amountPaise != null) 'amount_paise': amountPaise,
       if (balanceAfterPaise != null) 'balance_after_paise': balanceAfterPaise,
       if (note != null) 'note': note,
+      if (method != null) 'method': method,
       if (billId != null) 'bill_id': billId,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -1613,6 +1662,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     Value<int>? amountPaise,
     Value<int>? balanceAfterPaise,
     Value<String?>? note,
+    Value<LedgerMethod?>? method,
     Value<int?>? billId,
     Value<DateTime>? createdAt,
   }) {
@@ -1623,6 +1673,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
       amountPaise: amountPaise ?? this.amountPaise,
       balanceAfterPaise: balanceAfterPaise ?? this.balanceAfterPaise,
       note: note ?? this.note,
+      method: method ?? this.method,
       billId: billId ?? this.billId,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -1651,6 +1702,11 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (method.present) {
+      map['method'] = Variable<String>(
+        $LedgerEntriesTable.$convertermethodn.toSql(method.value),
+      );
+    }
     if (billId.present) {
       map['bill_id'] = Variable<int>(billId.value);
     }
@@ -1669,6 +1725,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
           ..write('amountPaise: $amountPaise, ')
           ..write('balanceAfterPaise: $balanceAfterPaise, ')
           ..write('note: $note, ')
+          ..write('method: $method, ')
           ..write('billId: $billId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -3820,6 +3877,7 @@ typedef $$LedgerEntriesTableCreateCompanionBuilder =
       required int amountPaise,
       required int balanceAfterPaise,
       Value<String?> note,
+      Value<LedgerMethod?> method,
       Value<int?> billId,
       Value<DateTime> createdAt,
     });
@@ -3831,6 +3889,7 @@ typedef $$LedgerEntriesTableUpdateCompanionBuilder =
       Value<int> amountPaise,
       Value<int> balanceAfterPaise,
       Value<String?> note,
+      Value<LedgerMethod?> method,
       Value<int?> billId,
       Value<DateTime> createdAt,
     });
@@ -3894,6 +3953,12 @@ class $$LedgerEntriesTableFilterComposer
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<LedgerMethod?, LedgerMethod, String>
+  get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<int> get billId => $composableBuilder(
@@ -3964,6 +4029,11 @@ class $$LedgerEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get billId => $composableBuilder(
     column: $table.billId,
     builder: (column) => ColumnOrderings(column),
@@ -4025,6 +4095,9 @@ class $$LedgerEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<LedgerMethod?, String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
 
   GeneratedColumn<int> get billId =>
       $composableBuilder(column: $table.billId, builder: (column) => column);
@@ -4090,6 +4163,7 @@ class $$LedgerEntriesTableTableManager
                 Value<int> amountPaise = const Value.absent(),
                 Value<int> balanceAfterPaise = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<LedgerMethod?> method = const Value.absent(),
                 Value<int?> billId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => LedgerEntriesCompanion(
@@ -4099,6 +4173,7 @@ class $$LedgerEntriesTableTableManager
                 amountPaise: amountPaise,
                 balanceAfterPaise: balanceAfterPaise,
                 note: note,
+                method: method,
                 billId: billId,
                 createdAt: createdAt,
               ),
@@ -4110,6 +4185,7 @@ class $$LedgerEntriesTableTableManager
                 required int amountPaise,
                 required int balanceAfterPaise,
                 Value<String?> note = const Value.absent(),
+                Value<LedgerMethod?> method = const Value.absent(),
                 Value<int?> billId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => LedgerEntriesCompanion.insert(
@@ -4119,6 +4195,7 @@ class $$LedgerEntriesTableTableManager
                 amountPaise: amountPaise,
                 balanceAfterPaise: balanceAfterPaise,
                 note: note,
+                method: method,
                 billId: billId,
                 createdAt: createdAt,
               ),

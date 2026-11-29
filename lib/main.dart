@@ -94,6 +94,8 @@ class _MainNavigationState extends State<MainNavigation> {
     KhataScreen(
       repo: CustomerRepository(widget.database),
       ledger: LedgerRepository(widget.database),
+      bills: BillRepository(widget.database),
+      settings: SettingsRepository(widget.database),
     ),
     ReportsScreen(
       reports: ReportRepository(widget.database),

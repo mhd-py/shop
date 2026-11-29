@@ -17,7 +17,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -47,6 +47,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(bills, bills.returnedPaise);
             await m.addColumn(bills, bills.cancelledAt);
             await m.addColumn(billItems, billItems.returnedQty);
+          }
+          if (from < 8) {
+            await m.addColumn(ledgerEntries, ledgerEntries.method);
           }
         },
       );

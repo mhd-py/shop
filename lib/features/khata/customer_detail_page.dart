@@ -3,8 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/money.dart';
 import '../../data/customer_repository.dart';
 import '../../data/database.dart';
+import '../../data/bill_repository.dart';
 import '../../data/ledger_repository.dart';
+import '../../data/settings_repository.dart';
 import '../../data/tables/ledger_entries.dart';
+import '../billing/bill_view_page.dart';
+import 'settle_page.dart';
 
 class _AmountResult {
   const _AmountResult(this.paise, this.note);
@@ -24,9 +28,13 @@ class CustomerDetailPage extends StatefulWidget {
     super.key,
     required this.customerId,
     required this.ledger,
+    required this.bills,
+    required this.settings,
   });
   final int customerId;
   final LedgerRepository ledger;
+  final BillRepository bills;
+  final SettingsRepository settings;
 
   @override
   State<CustomerDetailPage> createState() => _CustomerDetailPageState();
@@ -68,37 +76,24 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
     );
   }
 
-  Future<void> _receivePayment(Customer c) async {
-    final r = await _askAmount('Receive payment', maxPaise: c.balancePaise);
-    if (r == null) return;
-    await _run(
-      () => widget.ledger
-          .receivePayment(widget.customerId, r.paise, note: r.note),
-      'Payment recorded',
+  Future<void> _openSettle(Customer c, SettleMode mode) async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (_) => SettlePage(
+          mode: mode,
+          customer: c,
+          ledger: widget.ledger,
+          settings: widget.settings,
+        ),
+      ),
     );
   }
 
-  Future<void> _settle(Customer c) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Settle in full?'),
-        content: Text(
-            'Mark ${formatRupees(c.balancePaise)} as received from ${c.name}?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Settle')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await _run(
-        () => widget.ledger.settleFull(widget.customerId), 'Balance settled');
-  }
+  Future<void> _receivePayment(Customer c) =>
+      _openSettle(c, SettleMode.partial);
+
+  Future<void> _settle(Customer c) => _openSettle(c, SettleMode.full);
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +133,24 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                           return ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             itemCount: list.length,
-                            itemBuilder: (_, i) => _EntryTile(entry: list[i]),
+                            itemBuilder: (_, i) {
+                              final e = list[i];
+                              final billId = e.billId;
+                              return _EntryTile(
+                                entry: e,
+                                onTap: billId == null
+                                    ? null
+                                    : () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => BillViewPage(
+                                              bills: widget.bills,
+                                              billId: billId,
+                                            ),
+                                          ),
+                                        ),
+                              );
+                            },
                           );
                         },
                       ),
@@ -218,8 +230,9 @@ class _Header extends StatelessWidget {
 }
 
 class _EntryTile extends StatelessWidget {
-  const _EntryTile({required this.entry});
+  const _EntryTile({required this.entry, this.onTap});
   final LedgerEntry entry;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -237,9 +250,18 @@ class _EntryTile extends StatelessWidget {
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        onTap: onTap,
         leading: Icon(credit ? Icons.arrow_upward : Icons.arrow_downward,
             color: color),
-        title: Text(label),
+        title: Row(children: [
+          Text(entry.method == null
+              ? label
+              : '$label · ${entry.method == LedgerMethod.cash ? 'Cash' : 'UPI'}'),
+          if (onTap != null) ...[
+            const SizedBox(width: 6),
+            const Icon(Icons.receipt_long_outlined, size: 16),
+          ],
+        ]),
         subtitle: Text([
           _formatDate(entry.createdAt),
           ?note,

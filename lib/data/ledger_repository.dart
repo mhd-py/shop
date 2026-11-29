@@ -28,12 +28,14 @@ class LedgerRepository {
 
   /// Partial payment. If it clears the balance it is recorded as full.
   Future<void> receivePayment(int customerId, int amountPaise,
-          {String? note}) =>
-      _post(customerId, credit: false, amountPaise: amountPaise, note: note);
+          {String? note, LedgerMethod? method}) =>
+      _post(customerId,
+          credit: false, amountPaise: amountPaise, note: note, method: method);
 
   /// Pays the whole outstanding balance.
-  Future<void> settleFull(int customerId, {String? note}) =>
-      _post(customerId, credit: false, note: note);
+  Future<void> settleFull(int customerId,
+          {String? note, LedgerMethod? method}) =>
+      _post(customerId, credit: false, note: note, method: method);
 
   /// Lowers the balance after a bill cancel/return, never below zero.
   /// Returns the amount actually taken off. Call inside a transaction.
@@ -64,6 +66,7 @@ class LedgerRepository {
     int? amountPaise,
     String? note,
     int? billId,
+    LedgerMethod? method,
   }) =>
       _db.transaction(() async {
         final c = await (_db.select(_db.customers)
@@ -98,6 +101,7 @@ class LedgerRepository {
               note: Value(
                   cleanNote == null || cleanNote.isEmpty ? null : cleanNote),
               billId: Value(billId),
+              method: Value(method),
             ));
         await (_db.update(_db.customers)
               ..where((t) => t.id.equals(customerId)))
