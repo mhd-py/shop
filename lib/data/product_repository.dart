@@ -86,6 +86,24 @@ class ProductRepository {
         );
       });
 
+  /// Units sold per product id over the last [days] days (cancelled bills
+  /// ignored). Used to show frequently sold products first.
+  Future<Map<int, int>> soldCounts({int days = 30}) async {
+    final since = DateTime.now().subtract(Duration(days: days));
+    final q = _db.select(_db.billItems).join([
+      innerJoin(_db.bills, _db.bills.id.equalsExp(_db.billItems.billId)),
+    ])
+      ..where(_db.bills.createdAt.isBiggerOrEqualValue(since) &
+          _db.bills.cancelledAt.isNull());
+    final out = <int, int>{};
+    for (final r in await q.get()) {
+      final i = r.readTable(_db.billItems);
+      final id = i.productId;
+      if (id != null) out[id] = (out[id] ?? 0) + i.quantity;
+    }
+    return out;
+  }
+
   Future<void> delete(int id) =>
       (_db.delete(_db.products)..where((t) => t.id.equals(id))).go();
 }
