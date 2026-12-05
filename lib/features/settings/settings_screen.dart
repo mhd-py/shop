@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 
 import 'package:file_picker/file_picker.dart';
 import '../stock_scan/scan_dump_page.dart';
+import '../../data/product_repository.dart';
 
 import '../../core/upi.dart';
 import '../../core/share_csv.dart';
@@ -497,7 +498,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: const Text('Read a supplier bill. Test only'),
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ScanDumpPage()),
+                    MaterialPageRoute(builder: (_) => ScanDumpPage(
+                        products: ProductRepository(widget.settings.database))),
                   ),
                 ),
               ),

@@ -8,10 +8,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/photo_hash.dart';
+import '../../data/product_repository.dart';
+import '../../scan/product_match.dart';
+import 'review_page.dart';
 
 /// Phase 1 test screen: pick, crop, read, and show "What was read".
 class ScanDumpPage extends StatefulWidget {
-  const ScanDumpPage({super.key});
+  const ScanDumpPage({super.key, required this.products});
+  final ProductRepository products;
 
   @override
   State<ScanDumpPage> createState() => _ScanDumpPageState();
@@ -21,6 +25,20 @@ class _ScanDumpPageState extends State<ScanDumpPage> {
   bool _busy = false;
   String? _dump;
   String? _error;
+
+  Future<void> _review() async {
+    final list = await widget.products.watchAll().first;
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReviewPage(
+          dump: _dump!,
+          products: [for (final p in list) MatchCandidate(p.id, p.name)],
+        ),
+      ),
+    );
+  }
 
   Future<void> _run(ImageSource source) async {
     setState(() {
@@ -133,6 +151,12 @@ class _ScanDumpPageState extends State<ScanDumpPage> {
                       ),
                     ],
                   ),
+                  FilledButton.icon(
+                    onPressed: _review,
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('Review lines'),
+                  ),
+                  const SizedBox(height: 8),
                   SelectableText(_dump!,
                       style: const TextStyle(
                           fontFamily: 'monospace', fontSize: 11)),
