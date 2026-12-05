@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 
 import 'package:file_picker/file_picker.dart';
+import '../stock_scan/scan_dump_page.dart';
 
 import '../../core/upi.dart';
 import '../../core/share_csv.dart';
@@ -485,6 +486,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: const Text(
                       'Frees storage. Customers, products and Khata are kept'),
                   onTap: _clear,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.document_scanner_outlined),
+                  title: const Text('Scan bill (test)'),
+                  subtitle: const Text('Read a supplier bill. Test only'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ScanDumpPage()),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
