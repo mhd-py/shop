@@ -5,6 +5,15 @@ import '../../scan/ocr_dump.dart';
 import '../../scan/product_match.dart';
 import '../../scan/review_model.dart';
 
+const _roleNames = {
+  'ignore': 'Ignore',
+  'qty': 'Quantity',
+  'rate': 'Rate',
+  'gross': 'Gross (before GST)',
+  'total': 'Amount',
+  'mrp': 'MRP',
+};
+
 /// Phase 3: check and fix the scanned lines. Saving comes in Phase 4.
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key, required this.dump, required this.products});
@@ -16,22 +25,30 @@ class ReviewPage extends StatefulWidget {
 }
 
 class _ReviewPageState extends State<ReviewPage> {
-  late final List<ReviewLine> _lines;
-  late final List<int> _candidates;
+  late final List<OcrWord> _words;
+  late List<ReviewLine> _lines;
+  late List<int> _candidates;
   bool _readFailed = false;
   List<String> _notes = const [];
   bool _rowWarn = false;
+  List<ColumnInfo> _columns = const [];
+  List<String>? _choice;
 
   @override
   void initState() {
     super.initState();
-    final words = parseDumpWords(widget.dump);
-    final r = buildReview(words, widget.products);
+    _words = parseDumpWords(widget.dump);
+    _load();
+  }
+
+  void _load() {
+    final r = buildReview(_words, widget.products, columnChoice: _choice);
     _candidates = r.candidates;
     _lines = r.lines;
     _readFailed = r.readFailed;
     _notes = r.notes;
     _rowWarn = r.missingRows > 0 || r.columnsUnclear;
+    _columns = r.columns;
   }
 
   int get _sum => _lines
@@ -45,11 +62,102 @@ class _ReviewPageState extends State<ReviewPage> {
     return '';
   }
 
+  String? _problem(List<String> r) {
+    for (final k in ['qty', 'rate', 'total']) {
+      if (!r.contains(k)) return 'Pick a column for ${_roleNames[k]}';
+    }
+    for (final k in ['qty', 'rate', 'total', 'gross', 'mrp']) {
+      if (r.where((e) => e == k).length > 1) {
+        return '${_roleNames[k]} is picked twice';
+      }
+    }
+    return null;
+  }
+
+  Future<void> _fixColumns() async {
+    final roles = [for (final c in _columns) c.role];
+    final picked = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final problem = _problem(roles);
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Which column is which?',
+                      style: Theme.of(ctx).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  const Text('Pick Quantity, Rate and Amount at least. The '
+                      'lines are read again, and edits you made to lines are '
+                      'lost.'),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (var i = 0; i < _columns.length; i++)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(_columns[i].label.isEmpty
+                                ? 'Column ${i + 1}'
+                                : _columns[i].label),
+                            subtitle: Text(_columns[i].samples.join('   ·   ')),
+                            trailing: DropdownButton<String>(
+                              value: roles[i],
+                              items: [
+                                for (final e in _roleNames.entries)
+                                  DropdownMenuItem(
+                                      value: e.key, child: Text(e.value)),
+                              ],
+                              onChanged: (v) =>
+                                  setLocal(() => roles[i] = v ?? 'ignore'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (problem != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(problem,
+                          style: const TextStyle(color: Colors.red)),
+                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed:
+                          problem == null ? () => Navigator.pop(ctx, roles) : null,
+                      child: const Text('Read again'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _choice = picked;
+      _load();
+    });
+  }
+
   Widget _checkBar() {
     var s = checkStatus(_sum, _candidates);
     if (s == CheckStatus.green && _rowWarn) s = CheckStatus.orange;
     final (color, icon, text) = switch (s) {
-      CheckStatus.green => (Colors.green, Icons.check_circle, 'Total matches the bill'),
+      CheckStatus.green => (
+          Colors.green,
+          Icons.check_circle,
+          'Total matches the bill'
+        ),
       CheckStatus.orange => (
           Colors.orange,
           Icons.help,
@@ -57,7 +165,11 @@ class _ReviewPageState extends State<ReviewPage> {
               ? 'Printed total not read. Check by eye'
               : 'Total matches, but read the notes below'
         ),
-      CheckStatus.red => (Colors.red, Icons.error, 'Total does not match the bill. Check the lines'),
+      CheckStatus.red => (
+          Colors.red,
+          Icons.error,
+          'Total does not match the bill. Check the lines'
+        ),
     };
     return Card(
       color: color.withValues(alpha: 0.12),
@@ -119,8 +231,8 @@ class _ReviewPageState extends State<ReviewPage> {
                       labelText: 'Cost/pc',
                       prefixText: '₹ ',
                       border: OutlineInputBorder()),
-                  onChanged: (v) => setState(
-                      () => l.costPiecePaise = parseRupees(v) ?? 0),
+                  onChanged: (v) =>
+                      setState(() => l.costPiecePaise = parseRupees(v) ?? 0),
                 ),
               ),
               const SizedBox(width: 8),
@@ -186,7 +298,16 @@ class _ReviewPageState extends State<ReviewPage> {
                       ),
                     )
                   : _checkBar(),
-              const SizedBox(height: 8),
+              if (!_readFailed && _columns.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _fixColumns,
+                    icon: const Icon(Icons.view_column_outlined),
+                    label: const Text('Fix columns'),
+                  ),
+                ),
+              const SizedBox(height: 4),
               for (final l in _lines) _card(l),
               OutlinedButton.icon(
                 onPressed: () => setState(() => _lines.add(ReviewLine(

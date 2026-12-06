@@ -170,11 +170,14 @@ TableLine _resolve(
 
 /// Steps 1 to 4 together: OCR words in, bill lines out. Null when no table
 /// or no column roles could be found.
-TableRead? readTable(List<OcrWord> input) {
+TableRead? readTable(List<OcrWord> input, {List<String>? columnChoice}) {
   final rows = mergeSplitNumbers(buildRows(input).rows);
   final t = detectTable(rows);
   if (t == null) return null;
-  final roles = assignRoles(rows, t);
+  final roles = (columnChoice == null
+          ? null
+          : rolesFromChoice(rows, t, columnChoice)) ??
+      assignRoles(rows, t);
   if (roles == null) return null;
   final cells = readCells(rows, t);
 
@@ -226,4 +229,14 @@ TableRead? readTable(List<OcrWord> input) {
     lines.add(_resolve(_name(texts), t.start + i, cells[i], roles));
   }
   return TableRead(rows, t, roles, lines);
+}
+
+/// The reader's own column roles as one entry per column, left to right.
+List<String> roleChoice(TableRead tr) {
+  final out = List<String>.filled(tr.layout.columns.length, 'ignore');
+  for (final k in ['total', 'qty', 'rate', 'mrp', 'gross']) {
+    final i = tr.roles.byRole[k];
+    if (i != null && out[i] == 'ignore') out[i] = k;
+  }
+  return out;
 }

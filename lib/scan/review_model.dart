@@ -1,5 +1,6 @@
 import 'bill_checks.dart';
 import 'bill_info.dart';
+import 'column_roles.dart' show cellMatrix;
 import 'ocr_dump.dart';
 import 'product_match.dart';
 import 'table_reader.dart';
@@ -39,6 +40,20 @@ class ReviewLine {
   final List<String> repairs;
 }
 
+/// One detected column, for the "Fix columns" sheet.
+class ColumnInfo {
+  const ColumnInfo(this.label, this.role, this.samples);
+
+  /// Header words above the column, may be empty.
+  final String label;
+
+  /// 'qty', 'rate', 'gross', 'total', 'mrp' or 'ignore'.
+  final String role;
+
+  /// A few numbers read from the first rows.
+  final List<String> samples;
+}
+
 class ReviewResult {
   ReviewResult(
     this.lines,
@@ -50,6 +65,7 @@ class ReviewResult {
     this.notes = const [],
     this.missingRows = 0,
     this.columnsUnclear = false,
+    this.columns = const [],
   });
   final List<ReviewLine> lines;
   final int sumPaise;
@@ -70,6 +86,9 @@ class ReviewResult {
 
   /// The reader was not sure which column is which.
   final bool columnsUnclear;
+
+  /// The detected columns and the role each one was given.
+  final List<ColumnInfo> columns;
 }
 
 /// Green: line sum matches the printed total (within Rs 1).
@@ -81,8 +100,12 @@ CheckStatus checkStatus(int sumPaise, List<int> candidates) {
       : CheckStatus.red;
 }
 
-ReviewResult buildReview(List<OcrWord> words, List<MatchCandidate> products) {
-  final tr = readTable(words);
+ReviewResult buildReview(
+  List<OcrWord> words,
+  List<MatchCandidate> products, {
+  List<String>? columnChoice,
+}) {
+  final tr = readTable(words, columnChoice: columnChoice);
   if (tr == null) {
     return ReviewResult(<ReviewLine>[], 0, null, CheckStatus.orange, <int>[],
         readFailed: true);
@@ -130,8 +153,21 @@ ReviewResult buildReview(List<OcrWord> words, List<MatchCandidate> products) {
     if (gst == false) 'GST on the lines does not match the tax on the bill',
     if (!tr.confident) 'Columns unclear: check every line',
   ];
+
+  final choice = roleChoice(tr);
+  final cells = cellMatrix(tr.rows, tr.layout);
+  final columns = [
+    for (var c = 0; c < choice.length; c++)
+      ColumnInfo(tr.layout.columns[c].label, choice[c], [
+        for (final row in cells.take(3))
+          if (row[c] != null) row[c]!.toStringAsFixed(2)
+      ]),
+  ];
   return ReviewResult(
       lines, sum, printed, checkStatus(sum, info.totalCandidates),
       info.totalCandidates,
-      notes: notes, missingRows: missing, columnsUnclear: !tr.confident);
+      notes: notes,
+      missingRows: missing,
+      columnsUnclear: !tr.confident,
+      columns: columns);
 }

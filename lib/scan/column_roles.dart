@@ -217,3 +217,38 @@ ColumnRoles? assignRoles(List<OcrRow> rows, TableLayout t) {
   return ColumnRoles(byRole, chosen.fit, chosen.eval, chosen.confident,
       threeColumn: three);
 }
+
+/// Roles from the shopkeeper's choice: one entry per detected column, each
+/// 'qty', 'rate', 'gross', 'total', 'mrp' or 'ignore'. Needs qty, rate and
+/// total once each. Without 'gross' the bill is read as three columns.
+/// Returns null for an unusable choice.
+ColumnRoles? rolesFromChoice(
+    List<OcrRow> rows, TableLayout t, List<String> choice) {
+  if (choice.length != t.columns.length) return null;
+  const known = {'qty', 'rate', 'gross', 'total', 'mrp'};
+  final idx = <String, int>{};
+  for (var i = 0; i < choice.length; i++) {
+    final r = choice[i];
+    if (r == 'ignore') continue;
+    if (!known.contains(r) || idx.containsKey(r)) return null;
+    idx[r] = i;
+  }
+  if (!idx.containsKey('qty') ||
+      !idx.containsKey('rate') ||
+      !idx.containsKey('total')) {
+    return null;
+  }
+  final three = !idx.containsKey('gross');
+  final byRole = <String, int>{...idx};
+  if (three) byRole['gross'] = idx['total']!;
+
+  var fit = 0, ev = 0;
+  for (final row in cellMatrix(rows, t)) {
+    final q = row[idx['qty']!], r = row[idx['rate']!], tt = row[idx['total']!];
+    final g = three ? tt : row[idx['gross']!];
+    if (q == null || r == null || g == null || tt == null) continue;
+    ev++;
+    if (three ? grossFits(q, r, tt) : fitsMaths(q, r, g, tt)) fit++;
+  }
+  return ColumnRoles(byRole, fit, ev, true, threeColumn: three);
+}
