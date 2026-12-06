@@ -66,6 +66,11 @@ class ReviewResult {
     this.missingRows = 0,
     this.columnsUnclear = false,
     this.columns = const [],
+    this.supplierGstin,
+    this.supplierName,
+    this.usedSavedLayout = false,
+    this.fitRows = 0,
+    this.evaluated = 0,
   });
   final List<ReviewLine> lines;
   final int sumPaise;
@@ -89,6 +94,16 @@ class ReviewResult {
 
   /// The detected columns and the role each one was given.
   final List<ColumnInfo> columns;
+
+  /// First GSTIN on the bill with a valid check character, and the supplier
+  /// name, when they were read.
+  final String? supplierGstin, supplierName;
+
+  /// A saved column layout for this supplier was used.
+  final bool usedSavedLayout;
+
+  /// Rows where the maths fits the chosen columns, out of those checkable.
+  final int fitRows, evaluated;
 }
 
 /// Green: line sum matches the printed total (within Rs 1).
@@ -104,13 +119,40 @@ ReviewResult buildReview(
   List<OcrWord> words,
   List<MatchCandidate> products, {
   List<String>? columnChoice,
+  List<String>? savedLayout,
 }) {
-  final tr = readTable(words, columnChoice: columnChoice);
-  if (tr == null) {
+  final auto = readTable(words, columnChoice: columnChoice);
+  if (auto == null) {
     return ReviewResult(<ReviewLine>[], 0, null, CheckStatus.orange, <int>[],
         readFailed: true);
   }
+  var tr = auto;
+  var usedSaved = false;
+  String? layoutNote;
+  if (columnChoice == null && savedLayout != null) {
+    final s = savedLayout.length == auto.layout.columns.length
+        ? readTable(words, columnChoice: savedLayout)
+        : null;
+    if (s != null &&
+        roleChoice(s).join(',') == savedLayout.join(',') &&
+        s.roles.evaluated > 0 &&
+        s.roles.fitRows >= 0.8 * s.roles.evaluated &&
+        s.roles.fitRows >= auto.roles.fitRows) {
+      tr = s;
+      usedSaved = true;
+    } else {
+      layoutNote =
+          'Saved columns for this supplier did not fit. Read automatically';
+    }
+  }
   final info = readBillInfo(tr.rows, lastItemRow: tr.layout.end - 1);
+  String? gstin;
+  for (final g in info.gstins) {
+    if (g.checksumOk) {
+      gstin = g.value;
+      break;
+    }
+  }
   final lines = <ReviewLine>[];
   var sum = 0;
   for (final l in tr.lines) {
@@ -152,6 +194,7 @@ ReviewResult buildReview(
       '$missing line(s) may be missing: serial numbers go up to $serial',
     if (gst == false) 'GST on the lines does not match the tax on the bill',
     if (!tr.confident) 'Columns unclear: check every line',
+    ?layoutNote,
   ];
 
   final choice = roleChoice(tr);
@@ -169,5 +212,10 @@ ReviewResult buildReview(
       notes: notes,
       missingRows: missing,
       columnsUnclear: !tr.confident,
-      columns: columns);
+      columns: columns,
+      supplierGstin: gstin,
+      supplierName: info.supplierName,
+      usedSavedLayout: usedSaved,
+      fitRows: tr.roles.fitRows,
+      evaluated: tr.roles.evaluated);
 }

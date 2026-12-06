@@ -7,17 +7,29 @@ import 'tables/bills.dart';
 import 'tables/customers.dart';
 import 'tables/ledger_entries.dart';
 import 'tables/products.dart';
+import 'tables/purchase_bills.dart';
+import 'tables/purchase_items.dart';
+import 'tables/suppliers.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(
-    tables: [Products, AppSettings, Customers, LedgerEntries, Bills, BillItems])
+@DriftDatabase(tables: [
+  Products,
+  AppSettings,
+  Customers,
+  LedgerEntries,
+  Bills,
+  BillItems,
+  Suppliers,
+  PurchaseBills,
+  PurchaseItems,
+])
 class AppDatabase extends _$AppDatabase {
   /// Pass an in-memory executor in tests; the app uses the default.
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -53,6 +65,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 9) {
             await m.addColumn(customers, customers.lastRemindedAt);
+          }
+          if (from < 10) {
+            await m.createTable(suppliers);
+            await m.createTable(purchaseBills);
+            await m.createTable(purchaseItems);
           }
         },
       );

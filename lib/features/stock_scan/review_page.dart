@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../data/supplier_repository.dart';
 import '../../scan/ocr_dump.dart';
 import '../../scan/product_match.dart';
 import '../../scan/review_model.dart';
@@ -16,9 +17,17 @@ const _roleNames = {
 
 /// Phase 3: check and fix the scanned lines. Saving comes in Phase 4.
 class ReviewPage extends StatefulWidget {
-  const ReviewPage({super.key, required this.dump, required this.products});
+  const ReviewPage({
+    super.key,
+    required this.dump,
+    required this.products,
+    this.suppliers,
+  });
   final String dump;
   final List<MatchCandidate> products;
+
+  /// Remembers each supplier's column layout. Null means no memory.
+  final SupplierRepository? suppliers;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -33,16 +42,25 @@ class _ReviewPageState extends State<ReviewPage> {
   bool _rowWarn = false;
   List<ColumnInfo> _columns = const [];
   List<String>? _choice;
+  List<String>? _saved;
+  String? _gstin, _supplierName;
+  int _fit = 0, _eval = 0;
 
   @override
   void initState() {
     super.initState();
     _words = parseDumpWords(widget.dump);
     _load();
+    _applySaved();
   }
 
   void _load() {
-    final r = buildReview(_words, widget.products, columnChoice: _choice);
+    final r = buildReview(_words, widget.products,
+        columnChoice: _choice, savedLayout: _saved);
+    _gstin = r.supplierGstin;
+    _supplierName = r.supplierName;
+    _fit = r.fitRows;
+    _eval = r.evaluated;
     _candidates = r.candidates;
     _lines = r.lines;
     _readFailed = r.readFailed;
@@ -60,6 +78,40 @@ class _ReviewPageState extends State<ReviewPage> {
       if (p.id == l.productId) return p.name;
     }
     return '';
+  }
+
+  /// Looks up the layout saved for this bill's supplier and re-reads with it.
+  Future<void> _applySaved() async {
+    final repo = widget.suppliers;
+    final g = _gstin;
+    if (repo == null || g == null || _choice != null) return;
+    final saved = await repo.layoutFor(g);
+    if (saved == null || !mounted || _choice != null) return;
+    setState(() {
+      _saved = saved;
+      _load();
+    });
+  }
+
+  /// Stores the chosen columns for this supplier, if the numbers fit them.
+  Future<void> _rememberLayout(List<String> roles) async {
+    final repo = widget.suppliers;
+    if (repo == null) return;
+    final g = _gstin;
+    String msg;
+    if (g == null) {
+      msg = 'Supplier not found on this bill, so the columns were not remembered';
+    } else if (_eval == 0 || _fit < 0.8 * _eval) {
+      msg = 'The numbers do not fit this choice, so it was not remembered';
+    } else {
+      await repo.saveLayout(
+          gstin: g, name: _supplierName ?? '', roles: roles);
+      msg = 'Columns remembered for this supplier';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
   String? _problem(List<String> r) {
@@ -147,6 +199,7 @@ class _ReviewPageState extends State<ReviewPage> {
       _choice = picked;
       _load();
     });
+    await _rememberLayout(picked);
   }
 
   Widget _checkBar() {

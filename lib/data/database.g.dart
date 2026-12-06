@@ -3176,6 +3176,1534 @@ class BillItemsCompanion extends UpdateCompanion<BillItem> {
   }
 }
 
+class $SuppliersTable extends Suppliers
+    with TableInfo<$SuppliersTable, Supplier> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SuppliersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _gstinMeta = const VerificationMeta('gstin');
+  @override
+  late final GeneratedColumn<String> gstin = GeneratedColumn<String>(
+    'gstin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _layoutMeta = const VerificationMeta('layout');
+  @override
+  late final GeneratedColumn<String> layout = GeneratedColumn<String>(
+    'layout',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    gstin,
+    phone,
+    layout,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'suppliers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Supplier> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('gstin')) {
+      context.handle(
+        _gstinMeta,
+        gstin.isAcceptableOrUnknown(data['gstin']!, _gstinMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gstinMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('layout')) {
+      context.handle(
+        _layoutMeta,
+        layout.isAcceptableOrUnknown(data['layout']!, _layoutMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Supplier map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Supplier(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      gstin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gstin'],
+      )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      layout: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}layout'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SuppliersTable createAlias(String alias) {
+    return $SuppliersTable(attachedDatabase, alias);
+  }
+}
+
+class Supplier extends DataClass implements Insertable<Supplier> {
+  final int id;
+  final String name;
+  final String gstin;
+  final String? phone;
+
+  /// Saved column roles, left to right, e.g. "ignore,mrp,qty,rate,gross,total".
+  final String? layout;
+  final DateTime createdAt;
+  const Supplier({
+    required this.id,
+    required this.name,
+    required this.gstin,
+    this.phone,
+    this.layout,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['gstin'] = Variable<String>(gstin);
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    if (!nullToAbsent || layout != null) {
+      map['layout'] = Variable<String>(layout);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SuppliersCompanion toCompanion(bool nullToAbsent) {
+    return SuppliersCompanion(
+      id: Value(id),
+      name: Value(name),
+      gstin: Value(gstin),
+      phone: phone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone),
+      layout: layout == null && nullToAbsent
+          ? const Value.absent()
+          : Value(layout),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Supplier.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Supplier(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      gstin: serializer.fromJson<String>(json['gstin']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      layout: serializer.fromJson<String?>(json['layout']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'gstin': serializer.toJson<String>(gstin),
+      'phone': serializer.toJson<String?>(phone),
+      'layout': serializer.toJson<String?>(layout),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Supplier copyWith({
+    int? id,
+    String? name,
+    String? gstin,
+    Value<String?> phone = const Value.absent(),
+    Value<String?> layout = const Value.absent(),
+    DateTime? createdAt,
+  }) => Supplier(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    gstin: gstin ?? this.gstin,
+    phone: phone.present ? phone.value : this.phone,
+    layout: layout.present ? layout.value : this.layout,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Supplier copyWithCompanion(SuppliersCompanion data) {
+    return Supplier(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      gstin: data.gstin.present ? data.gstin.value : this.gstin,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      layout: data.layout.present ? data.layout.value : this.layout,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Supplier(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('gstin: $gstin, ')
+          ..write('phone: $phone, ')
+          ..write('layout: $layout, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, gstin, phone, layout, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Supplier &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.gstin == this.gstin &&
+          other.phone == this.phone &&
+          other.layout == this.layout &&
+          other.createdAt == this.createdAt);
+}
+
+class SuppliersCompanion extends UpdateCompanion<Supplier> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String> gstin;
+  final Value<String?> phone;
+  final Value<String?> layout;
+  final Value<DateTime> createdAt;
+  const SuppliersCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.gstin = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.layout = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SuppliersCompanion.insert({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    required String gstin,
+    this.phone = const Value.absent(),
+    this.layout = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : gstin = Value(gstin);
+  static Insertable<Supplier> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? gstin,
+    Expression<String>? phone,
+    Expression<String>? layout,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (gstin != null) 'gstin': gstin,
+      if (phone != null) 'phone': phone,
+      if (layout != null) 'layout': layout,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SuppliersCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String>? gstin,
+    Value<String?>? phone,
+    Value<String?>? layout,
+    Value<DateTime>? createdAt,
+  }) {
+    return SuppliersCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      gstin: gstin ?? this.gstin,
+      phone: phone ?? this.phone,
+      layout: layout ?? this.layout,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (gstin.present) {
+      map['gstin'] = Variable<String>(gstin.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (layout.present) {
+      map['layout'] = Variable<String>(layout.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuppliersCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('gstin: $gstin, ')
+          ..write('phone: $phone, ')
+          ..write('layout: $layout, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseBillsTable extends PurchaseBills
+    with TableInfo<$PurchaseBillsTable, PurchaseBill> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseBillsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _supplierIdMeta = const VerificationMeta(
+    'supplierId',
+  );
+  @override
+  late final GeneratedColumn<int> supplierId = GeneratedColumn<int>(
+    'supplier_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _invoiceNoMeta = const VerificationMeta(
+    'invoiceNo',
+  );
+  @override
+  late final GeneratedColumn<String> invoiceNo = GeneratedColumn<String>(
+    'invoice_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _billDateMeta = const VerificationMeta(
+    'billDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> billDate = GeneratedColumn<DateTime>(
+    'bill_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _printedTotalPaiseMeta = const VerificationMeta(
+    'printedTotalPaise',
+  );
+  @override
+  late final GeneratedColumn<int> printedTotalPaise = GeneratedColumn<int>(
+    'printed_total_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sumPaiseMeta = const VerificationMeta(
+    'sumPaise',
+  );
+  @override
+  late final GeneratedColumn<int> sumPaise = GeneratedColumn<int>(
+    'sum_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verifiedMeta = const VerificationMeta(
+    'verified',
+  );
+  @override
+  late final GeneratedColumn<bool> verified = GeneratedColumn<bool>(
+    'verified',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("verified" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _photoHashMeta = const VerificationMeta(
+    'photoHash',
+  );
+  @override
+  late final GeneratedColumn<String> photoHash = GeneratedColumn<String>(
+    'photo_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dedupeKeyMeta = const VerificationMeta(
+    'dedupeKey',
+  );
+  @override
+  late final GeneratedColumn<String> dedupeKey = GeneratedColumn<String>(
+    'dedupe_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _undoneAtMeta = const VerificationMeta(
+    'undoneAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> undoneAt = GeneratedColumn<DateTime>(
+    'undone_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    supplierId,
+    invoiceNo,
+    billDate,
+    printedTotalPaise,
+    sumPaise,
+    verified,
+    photoHash,
+    dedupeKey,
+    undoneAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_bills';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseBill> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+        _supplierIdMeta,
+        supplierId.isAcceptableOrUnknown(data['supplier_id']!, _supplierIdMeta),
+      );
+    }
+    if (data.containsKey('invoice_no')) {
+      context.handle(
+        _invoiceNoMeta,
+        invoiceNo.isAcceptableOrUnknown(data['invoice_no']!, _invoiceNoMeta),
+      );
+    }
+    if (data.containsKey('bill_date')) {
+      context.handle(
+        _billDateMeta,
+        billDate.isAcceptableOrUnknown(data['bill_date']!, _billDateMeta),
+      );
+    }
+    if (data.containsKey('printed_total_paise')) {
+      context.handle(
+        _printedTotalPaiseMeta,
+        printedTotalPaise.isAcceptableOrUnknown(
+          data['printed_total_paise']!,
+          _printedTotalPaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sum_paise')) {
+      context.handle(
+        _sumPaiseMeta,
+        sumPaise.isAcceptableOrUnknown(data['sum_paise']!, _sumPaiseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sumPaiseMeta);
+    }
+    if (data.containsKey('verified')) {
+      context.handle(
+        _verifiedMeta,
+        verified.isAcceptableOrUnknown(data['verified']!, _verifiedMeta),
+      );
+    }
+    if (data.containsKey('photo_hash')) {
+      context.handle(
+        _photoHashMeta,
+        photoHash.isAcceptableOrUnknown(data['photo_hash']!, _photoHashMeta),
+      );
+    }
+    if (data.containsKey('dedupe_key')) {
+      context.handle(
+        _dedupeKeyMeta,
+        dedupeKey.isAcceptableOrUnknown(data['dedupe_key']!, _dedupeKeyMeta),
+      );
+    }
+    if (data.containsKey('undone_at')) {
+      context.handle(
+        _undoneAtMeta,
+        undoneAt.isAcceptableOrUnknown(data['undone_at']!, _undoneAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseBill map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseBill(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      supplierId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}supplier_id'],
+      ),
+      invoiceNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}invoice_no'],
+      ),
+      billDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}bill_date'],
+      ),
+      printedTotalPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}printed_total_paise'],
+      ),
+      sumPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sum_paise'],
+      )!,
+      verified: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}verified'],
+      )!,
+      photoHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_hash'],
+      ),
+      dedupeKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dedupe_key'],
+      ),
+      undoneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}undone_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchaseBillsTable createAlias(String alias) {
+    return $PurchaseBillsTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseBill extends DataClass implements Insertable<PurchaseBill> {
+  final int id;
+
+  /// Plain int (no foreign key). Null when the supplier was not found.
+  final int? supplierId;
+  final String? invoiceNo;
+  final DateTime? billDate;
+  final int? printedTotalPaise;
+  final int sumPaise;
+  final bool verified;
+  final String? photoHash;
+
+  /// supplier + invoice no. + date while the bill is active. Set to null when
+  /// the bill is undone, which frees the key. Many nulls are allowed.
+  final String? dedupeKey;
+  final DateTime? undoneAt;
+  final DateTime createdAt;
+  const PurchaseBill({
+    required this.id,
+    this.supplierId,
+    this.invoiceNo,
+    this.billDate,
+    this.printedTotalPaise,
+    required this.sumPaise,
+    required this.verified,
+    this.photoHash,
+    this.dedupeKey,
+    this.undoneAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || supplierId != null) {
+      map['supplier_id'] = Variable<int>(supplierId);
+    }
+    if (!nullToAbsent || invoiceNo != null) {
+      map['invoice_no'] = Variable<String>(invoiceNo);
+    }
+    if (!nullToAbsent || billDate != null) {
+      map['bill_date'] = Variable<DateTime>(billDate);
+    }
+    if (!nullToAbsent || printedTotalPaise != null) {
+      map['printed_total_paise'] = Variable<int>(printedTotalPaise);
+    }
+    map['sum_paise'] = Variable<int>(sumPaise);
+    map['verified'] = Variable<bool>(verified);
+    if (!nullToAbsent || photoHash != null) {
+      map['photo_hash'] = Variable<String>(photoHash);
+    }
+    if (!nullToAbsent || dedupeKey != null) {
+      map['dedupe_key'] = Variable<String>(dedupeKey);
+    }
+    if (!nullToAbsent || undoneAt != null) {
+      map['undone_at'] = Variable<DateTime>(undoneAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PurchaseBillsCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseBillsCompanion(
+      id: Value(id),
+      supplierId: supplierId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supplierId),
+      invoiceNo: invoiceNo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(invoiceNo),
+      billDate: billDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billDate),
+      printedTotalPaise: printedTotalPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printedTotalPaise),
+      sumPaise: Value(sumPaise),
+      verified: Value(verified),
+      photoHash: photoHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoHash),
+      dedupeKey: dedupeKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dedupeKey),
+      undoneAt: undoneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(undoneAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PurchaseBill.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseBill(
+      id: serializer.fromJson<int>(json['id']),
+      supplierId: serializer.fromJson<int?>(json['supplierId']),
+      invoiceNo: serializer.fromJson<String?>(json['invoiceNo']),
+      billDate: serializer.fromJson<DateTime?>(json['billDate']),
+      printedTotalPaise: serializer.fromJson<int?>(json['printedTotalPaise']),
+      sumPaise: serializer.fromJson<int>(json['sumPaise']),
+      verified: serializer.fromJson<bool>(json['verified']),
+      photoHash: serializer.fromJson<String?>(json['photoHash']),
+      dedupeKey: serializer.fromJson<String?>(json['dedupeKey']),
+      undoneAt: serializer.fromJson<DateTime?>(json['undoneAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'supplierId': serializer.toJson<int?>(supplierId),
+      'invoiceNo': serializer.toJson<String?>(invoiceNo),
+      'billDate': serializer.toJson<DateTime?>(billDate),
+      'printedTotalPaise': serializer.toJson<int?>(printedTotalPaise),
+      'sumPaise': serializer.toJson<int>(sumPaise),
+      'verified': serializer.toJson<bool>(verified),
+      'photoHash': serializer.toJson<String?>(photoHash),
+      'dedupeKey': serializer.toJson<String?>(dedupeKey),
+      'undoneAt': serializer.toJson<DateTime?>(undoneAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PurchaseBill copyWith({
+    int? id,
+    Value<int?> supplierId = const Value.absent(),
+    Value<String?> invoiceNo = const Value.absent(),
+    Value<DateTime?> billDate = const Value.absent(),
+    Value<int?> printedTotalPaise = const Value.absent(),
+    int? sumPaise,
+    bool? verified,
+    Value<String?> photoHash = const Value.absent(),
+    Value<String?> dedupeKey = const Value.absent(),
+    Value<DateTime?> undoneAt = const Value.absent(),
+    DateTime? createdAt,
+  }) => PurchaseBill(
+    id: id ?? this.id,
+    supplierId: supplierId.present ? supplierId.value : this.supplierId,
+    invoiceNo: invoiceNo.present ? invoiceNo.value : this.invoiceNo,
+    billDate: billDate.present ? billDate.value : this.billDate,
+    printedTotalPaise: printedTotalPaise.present
+        ? printedTotalPaise.value
+        : this.printedTotalPaise,
+    sumPaise: sumPaise ?? this.sumPaise,
+    verified: verified ?? this.verified,
+    photoHash: photoHash.present ? photoHash.value : this.photoHash,
+    dedupeKey: dedupeKey.present ? dedupeKey.value : this.dedupeKey,
+    undoneAt: undoneAt.present ? undoneAt.value : this.undoneAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PurchaseBill copyWithCompanion(PurchaseBillsCompanion data) {
+    return PurchaseBill(
+      id: data.id.present ? data.id.value : this.id,
+      supplierId: data.supplierId.present
+          ? data.supplierId.value
+          : this.supplierId,
+      invoiceNo: data.invoiceNo.present ? data.invoiceNo.value : this.invoiceNo,
+      billDate: data.billDate.present ? data.billDate.value : this.billDate,
+      printedTotalPaise: data.printedTotalPaise.present
+          ? data.printedTotalPaise.value
+          : this.printedTotalPaise,
+      sumPaise: data.sumPaise.present ? data.sumPaise.value : this.sumPaise,
+      verified: data.verified.present ? data.verified.value : this.verified,
+      photoHash: data.photoHash.present ? data.photoHash.value : this.photoHash,
+      dedupeKey: data.dedupeKey.present ? data.dedupeKey.value : this.dedupeKey,
+      undoneAt: data.undoneAt.present ? data.undoneAt.value : this.undoneAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseBill(')
+          ..write('id: $id, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('invoiceNo: $invoiceNo, ')
+          ..write('billDate: $billDate, ')
+          ..write('printedTotalPaise: $printedTotalPaise, ')
+          ..write('sumPaise: $sumPaise, ')
+          ..write('verified: $verified, ')
+          ..write('photoHash: $photoHash, ')
+          ..write('dedupeKey: $dedupeKey, ')
+          ..write('undoneAt: $undoneAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    supplierId,
+    invoiceNo,
+    billDate,
+    printedTotalPaise,
+    sumPaise,
+    verified,
+    photoHash,
+    dedupeKey,
+    undoneAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseBill &&
+          other.id == this.id &&
+          other.supplierId == this.supplierId &&
+          other.invoiceNo == this.invoiceNo &&
+          other.billDate == this.billDate &&
+          other.printedTotalPaise == this.printedTotalPaise &&
+          other.sumPaise == this.sumPaise &&
+          other.verified == this.verified &&
+          other.photoHash == this.photoHash &&
+          other.dedupeKey == this.dedupeKey &&
+          other.undoneAt == this.undoneAt &&
+          other.createdAt == this.createdAt);
+}
+
+class PurchaseBillsCompanion extends UpdateCompanion<PurchaseBill> {
+  final Value<int> id;
+  final Value<int?> supplierId;
+  final Value<String?> invoiceNo;
+  final Value<DateTime?> billDate;
+  final Value<int?> printedTotalPaise;
+  final Value<int> sumPaise;
+  final Value<bool> verified;
+  final Value<String?> photoHash;
+  final Value<String?> dedupeKey;
+  final Value<DateTime?> undoneAt;
+  final Value<DateTime> createdAt;
+  const PurchaseBillsCompanion({
+    this.id = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.invoiceNo = const Value.absent(),
+    this.billDate = const Value.absent(),
+    this.printedTotalPaise = const Value.absent(),
+    this.sumPaise = const Value.absent(),
+    this.verified = const Value.absent(),
+    this.photoHash = const Value.absent(),
+    this.dedupeKey = const Value.absent(),
+    this.undoneAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PurchaseBillsCompanion.insert({
+    this.id = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.invoiceNo = const Value.absent(),
+    this.billDate = const Value.absent(),
+    this.printedTotalPaise = const Value.absent(),
+    required int sumPaise,
+    this.verified = const Value.absent(),
+    this.photoHash = const Value.absent(),
+    this.dedupeKey = const Value.absent(),
+    this.undoneAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : sumPaise = Value(sumPaise);
+  static Insertable<PurchaseBill> custom({
+    Expression<int>? id,
+    Expression<int>? supplierId,
+    Expression<String>? invoiceNo,
+    Expression<DateTime>? billDate,
+    Expression<int>? printedTotalPaise,
+    Expression<int>? sumPaise,
+    Expression<bool>? verified,
+    Expression<String>? photoHash,
+    Expression<String>? dedupeKey,
+    Expression<DateTime>? undoneAt,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (invoiceNo != null) 'invoice_no': invoiceNo,
+      if (billDate != null) 'bill_date': billDate,
+      if (printedTotalPaise != null) 'printed_total_paise': printedTotalPaise,
+      if (sumPaise != null) 'sum_paise': sumPaise,
+      if (verified != null) 'verified': verified,
+      if (photoHash != null) 'photo_hash': photoHash,
+      if (dedupeKey != null) 'dedupe_key': dedupeKey,
+      if (undoneAt != null) 'undone_at': undoneAt,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PurchaseBillsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? supplierId,
+    Value<String?>? invoiceNo,
+    Value<DateTime?>? billDate,
+    Value<int?>? printedTotalPaise,
+    Value<int>? sumPaise,
+    Value<bool>? verified,
+    Value<String?>? photoHash,
+    Value<String?>? dedupeKey,
+    Value<DateTime?>? undoneAt,
+    Value<DateTime>? createdAt,
+  }) {
+    return PurchaseBillsCompanion(
+      id: id ?? this.id,
+      supplierId: supplierId ?? this.supplierId,
+      invoiceNo: invoiceNo ?? this.invoiceNo,
+      billDate: billDate ?? this.billDate,
+      printedTotalPaise: printedTotalPaise ?? this.printedTotalPaise,
+      sumPaise: sumPaise ?? this.sumPaise,
+      verified: verified ?? this.verified,
+      photoHash: photoHash ?? this.photoHash,
+      dedupeKey: dedupeKey ?? this.dedupeKey,
+      undoneAt: undoneAt ?? this.undoneAt,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<int>(supplierId.value);
+    }
+    if (invoiceNo.present) {
+      map['invoice_no'] = Variable<String>(invoiceNo.value);
+    }
+    if (billDate.present) {
+      map['bill_date'] = Variable<DateTime>(billDate.value);
+    }
+    if (printedTotalPaise.present) {
+      map['printed_total_paise'] = Variable<int>(printedTotalPaise.value);
+    }
+    if (sumPaise.present) {
+      map['sum_paise'] = Variable<int>(sumPaise.value);
+    }
+    if (verified.present) {
+      map['verified'] = Variable<bool>(verified.value);
+    }
+    if (photoHash.present) {
+      map['photo_hash'] = Variable<String>(photoHash.value);
+    }
+    if (dedupeKey.present) {
+      map['dedupe_key'] = Variable<String>(dedupeKey.value);
+    }
+    if (undoneAt.present) {
+      map['undone_at'] = Variable<DateTime>(undoneAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseBillsCompanion(')
+          ..write('id: $id, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('invoiceNo: $invoiceNo, ')
+          ..write('billDate: $billDate, ')
+          ..write('printedTotalPaise: $printedTotalPaise, ')
+          ..write('sumPaise: $sumPaise, ')
+          ..write('verified: $verified, ')
+          ..write('photoHash: $photoHash, ')
+          ..write('dedupeKey: $dedupeKey, ')
+          ..write('undoneAt: $undoneAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseItemsTable extends PurchaseItems
+    with TableInfo<$PurchaseItemsTable, PurchaseItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<int> billId = GeneratedColumn<int>(
+    'bill_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES purchase_bills (id)',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _productNameMeta = const VerificationMeta(
+    'productName',
+  );
+  @override
+  late final GeneratedColumn<String> productName = GeneratedColumn<String>(
+    'product_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _costPiecePaiseMeta = const VerificationMeta(
+    'costPiecePaise',
+  );
+  @override
+  late final GeneratedColumn<int> costPiecePaise = GeneratedColumn<int>(
+    'cost_piece_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mrpPaiseMeta = const VerificationMeta(
+    'mrpPaise',
+  );
+  @override
+  late final GeneratedColumn<int> mrpPaise = GeneratedColumn<int>(
+    'mrp_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    billId,
+    productId,
+    productName,
+    quantity,
+    costPiecePaise,
+    mrpPaise,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billIdMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    }
+    if (data.containsKey('product_name')) {
+      context.handle(
+        _productNameMeta,
+        productName.isAcceptableOrUnknown(
+          data['product_name']!,
+          _productNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_productNameMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('cost_piece_paise')) {
+      context.handle(
+        _costPiecePaiseMeta,
+        costPiecePaise.isAcceptableOrUnknown(
+          data['cost_piece_paise']!,
+          _costPiecePaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_costPiecePaiseMeta);
+    }
+    if (data.containsKey('mrp_paise')) {
+      context.handle(
+        _mrpPaiseMeta,
+        mrpPaise.isAcceptableOrUnknown(data['mrp_paise']!, _mrpPaiseMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bill_id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      ),
+      productName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_name'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      costPiecePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_piece_paise'],
+      )!,
+      mrpPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mrp_paise'],
+      ),
+    );
+  }
+
+  @override
+  $PurchaseItemsTable createAlias(String alias) {
+    return $PurchaseItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
+  final int id;
+  final int billId;
+
+  /// Plain int: the product may be deleted later.
+  final int? productId;
+  final String productName;
+  final int quantity;
+  final int costPiecePaise;
+  final int? mrpPaise;
+  const PurchaseItem({
+    required this.id,
+    required this.billId,
+    this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.costPiecePaise,
+    this.mrpPaise,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['bill_id'] = Variable<int>(billId);
+    if (!nullToAbsent || productId != null) {
+      map['product_id'] = Variable<int>(productId);
+    }
+    map['product_name'] = Variable<String>(productName);
+    map['quantity'] = Variable<int>(quantity);
+    map['cost_piece_paise'] = Variable<int>(costPiecePaise);
+    if (!nullToAbsent || mrpPaise != null) {
+      map['mrp_paise'] = Variable<int>(mrpPaise);
+    }
+    return map;
+  }
+
+  PurchaseItemsCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseItemsCompanion(
+      id: Value(id),
+      billId: Value(billId),
+      productId: productId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(productId),
+      productName: Value(productName),
+      quantity: Value(quantity),
+      costPiecePaise: Value(costPiecePaise),
+      mrpPaise: mrpPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mrpPaise),
+    );
+  }
+
+  factory PurchaseItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseItem(
+      id: serializer.fromJson<int>(json['id']),
+      billId: serializer.fromJson<int>(json['billId']),
+      productId: serializer.fromJson<int?>(json['productId']),
+      productName: serializer.fromJson<String>(json['productName']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      costPiecePaise: serializer.fromJson<int>(json['costPiecePaise']),
+      mrpPaise: serializer.fromJson<int?>(json['mrpPaise']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'billId': serializer.toJson<int>(billId),
+      'productId': serializer.toJson<int?>(productId),
+      'productName': serializer.toJson<String>(productName),
+      'quantity': serializer.toJson<int>(quantity),
+      'costPiecePaise': serializer.toJson<int>(costPiecePaise),
+      'mrpPaise': serializer.toJson<int?>(mrpPaise),
+    };
+  }
+
+  PurchaseItem copyWith({
+    int? id,
+    int? billId,
+    Value<int?> productId = const Value.absent(),
+    String? productName,
+    int? quantity,
+    int? costPiecePaise,
+    Value<int?> mrpPaise = const Value.absent(),
+  }) => PurchaseItem(
+    id: id ?? this.id,
+    billId: billId ?? this.billId,
+    productId: productId.present ? productId.value : this.productId,
+    productName: productName ?? this.productName,
+    quantity: quantity ?? this.quantity,
+    costPiecePaise: costPiecePaise ?? this.costPiecePaise,
+    mrpPaise: mrpPaise.present ? mrpPaise.value : this.mrpPaise,
+  );
+  PurchaseItem copyWithCompanion(PurchaseItemsCompanion data) {
+    return PurchaseItem(
+      id: data.id.present ? data.id.value : this.id,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      productName: data.productName.present
+          ? data.productName.value
+          : this.productName,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      costPiecePaise: data.costPiecePaise.present
+          ? data.costPiecePaise.value
+          : this.costPiecePaise,
+      mrpPaise: data.mrpPaise.present ? data.mrpPaise.value : this.mrpPaise,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseItem(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('productId: $productId, ')
+          ..write('productName: $productName, ')
+          ..write('quantity: $quantity, ')
+          ..write('costPiecePaise: $costPiecePaise, ')
+          ..write('mrpPaise: $mrpPaise')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    billId,
+    productId,
+    productName,
+    quantity,
+    costPiecePaise,
+    mrpPaise,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseItem &&
+          other.id == this.id &&
+          other.billId == this.billId &&
+          other.productId == this.productId &&
+          other.productName == this.productName &&
+          other.quantity == this.quantity &&
+          other.costPiecePaise == this.costPiecePaise &&
+          other.mrpPaise == this.mrpPaise);
+}
+
+class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
+  final Value<int> id;
+  final Value<int> billId;
+  final Value<int?> productId;
+  final Value<String> productName;
+  final Value<int> quantity;
+  final Value<int> costPiecePaise;
+  final Value<int?> mrpPaise;
+  const PurchaseItemsCompanion({
+    this.id = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.productName = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.costPiecePaise = const Value.absent(),
+    this.mrpPaise = const Value.absent(),
+  });
+  PurchaseItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required int billId,
+    this.productId = const Value.absent(),
+    required String productName,
+    required int quantity,
+    required int costPiecePaise,
+    this.mrpPaise = const Value.absent(),
+  }) : billId = Value(billId),
+       productName = Value(productName),
+       quantity = Value(quantity),
+       costPiecePaise = Value(costPiecePaise);
+  static Insertable<PurchaseItem> custom({
+    Expression<int>? id,
+    Expression<int>? billId,
+    Expression<int>? productId,
+    Expression<String>? productName,
+    Expression<int>? quantity,
+    Expression<int>? costPiecePaise,
+    Expression<int>? mrpPaise,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (billId != null) 'bill_id': billId,
+      if (productId != null) 'product_id': productId,
+      if (productName != null) 'product_name': productName,
+      if (quantity != null) 'quantity': quantity,
+      if (costPiecePaise != null) 'cost_piece_paise': costPiecePaise,
+      if (mrpPaise != null) 'mrp_paise': mrpPaise,
+    });
+  }
+
+  PurchaseItemsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? billId,
+    Value<int?>? productId,
+    Value<String>? productName,
+    Value<int>? quantity,
+    Value<int>? costPiecePaise,
+    Value<int?>? mrpPaise,
+  }) {
+    return PurchaseItemsCompanion(
+      id: id ?? this.id,
+      billId: billId ?? this.billId,
+      productId: productId ?? this.productId,
+      productName: productName ?? this.productName,
+      quantity: quantity ?? this.quantity,
+      costPiecePaise: costPiecePaise ?? this.costPiecePaise,
+      mrpPaise: mrpPaise ?? this.mrpPaise,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<int>(billId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (productName.present) {
+      map['product_name'] = Variable<String>(productName.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (costPiecePaise.present) {
+      map['cost_piece_paise'] = Variable<int>(costPiecePaise.value);
+    }
+    if (mrpPaise.present) {
+      map['mrp_paise'] = Variable<int>(mrpPaise.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('productId: $productId, ')
+          ..write('productName: $productName, ')
+          ..write('quantity: $quantity, ')
+          ..write('costPiecePaise: $costPiecePaise, ')
+          ..write('mrpPaise: $mrpPaise')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3185,6 +4713,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LedgerEntriesTable ledgerEntries = $LedgerEntriesTable(this);
   late final $BillsTable bills = $BillsTable(this);
   late final $BillItemsTable billItems = $BillItemsTable(this);
+  late final $SuppliersTable suppliers = $SuppliersTable(this);
+  late final $PurchaseBillsTable purchaseBills = $PurchaseBillsTable(this);
+  late final $PurchaseItemsTable purchaseItems = $PurchaseItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3196,6 +4727,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ledgerEntries,
     bills,
     billItems,
+    suppliers,
+    purchaseBills,
+    purchaseItems,
   ];
 }
 
@@ -5199,6 +6733,995 @@ typedef $$BillItemsTableProcessedTableManager =
       BillItem,
       PrefetchHooks Function({bool billId})
     >;
+typedef $$SuppliersTableCreateCompanionBuilder = SuppliersCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  required String gstin,
+  Value<String?> phone,
+  Value<String?> layout,
+  Value<DateTime> createdAt,
+});
+typedef $$SuppliersTableUpdateCompanionBuilder = SuppliersCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<String> gstin,
+  Value<String?> phone,
+  Value<String?> layout,
+  Value<DateTime> createdAt,
+});
+
+class $$SuppliersTableFilterComposer
+    extends Composer<_$AppDatabase, $SuppliersTable> {
+  $$SuppliersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gstin => $composableBuilder(
+    column: $table.gstin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get layout => $composableBuilder(
+    column: $table.layout,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SuppliersTableOrderingComposer
+    extends Composer<_$AppDatabase, $SuppliersTable> {
+  $$SuppliersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gstin => $composableBuilder(
+    column: $table.gstin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get layout => $composableBuilder(
+    column: $table.layout,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SuppliersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SuppliersTable> {
+  $$SuppliersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get gstin =>
+      $composableBuilder(column: $table.gstin, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get layout =>
+      $composableBuilder(column: $table.layout, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SuppliersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SuppliersTable,
+          Supplier,
+          $$SuppliersTableFilterComposer,
+          $$SuppliersTableOrderingComposer,
+          $$SuppliersTableAnnotationComposer,
+          $$SuppliersTableCreateCompanionBuilder,
+          $$SuppliersTableUpdateCompanionBuilder,
+          (Supplier, BaseReferences<_$AppDatabase, $SuppliersTable, Supplier>),
+          Supplier,
+          PrefetchHooks Function()
+        > {
+  $$SuppliersTableTableManager(_$AppDatabase db, $SuppliersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SuppliersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SuppliersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SuppliersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> gstin = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> layout = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SuppliersCompanion(
+                id: id,
+                name: name,
+                gstin: gstin,
+                phone: phone,
+                layout: layout,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                required String gstin,
+                Value<String?> phone = const Value.absent(),
+                Value<String?> layout = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SuppliersCompanion.insert(
+                id: id,
+                name: name,
+                gstin: gstin,
+                phone: phone,
+                layout: layout,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SuppliersTable, Supplier>(table),
+                  BaseReferences<_$AppDatabase, $SuppliersTable, Supplier>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SuppliersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SuppliersTable,
+      Supplier,
+      $$SuppliersTableFilterComposer,
+      $$SuppliersTableOrderingComposer,
+      $$SuppliersTableAnnotationComposer,
+      $$SuppliersTableCreateCompanionBuilder,
+      $$SuppliersTableUpdateCompanionBuilder,
+      (Supplier, BaseReferences<_$AppDatabase, $SuppliersTable, Supplier>),
+      Supplier,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchaseBillsTableCreateCompanionBuilder =
+    PurchaseBillsCompanion Function({
+      Value<int> id,
+      Value<int?> supplierId,
+      Value<String?> invoiceNo,
+      Value<DateTime?> billDate,
+      Value<int?> printedTotalPaise,
+      required int sumPaise,
+      Value<bool> verified,
+      Value<String?> photoHash,
+      Value<String?> dedupeKey,
+      Value<DateTime?> undoneAt,
+      Value<DateTime> createdAt,
+    });
+typedef $$PurchaseBillsTableUpdateCompanionBuilder =
+    PurchaseBillsCompanion Function({
+      Value<int> id,
+      Value<int?> supplierId,
+      Value<String?> invoiceNo,
+      Value<DateTime?> billDate,
+      Value<int?> printedTotalPaise,
+      Value<int> sumPaise,
+      Value<bool> verified,
+      Value<String?> photoHash,
+      Value<String?> dedupeKey,
+      Value<DateTime?> undoneAt,
+      Value<DateTime> createdAt,
+    });
+
+final class $$PurchaseBillsTableReferences
+    extends BaseReferences<_$AppDatabase, $PurchaseBillsTable, PurchaseBill> {
+  $$PurchaseBillsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$PurchaseItemsTable, List<PurchaseItem>>
+  _purchaseItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.purchaseItems,
+    aliasName: 'purchase_bills__id__purchase_items__bill_id',
+  );
+
+  $$PurchaseItemsTableProcessedTableManager get purchaseItemsRefs {
+    final manager = $$PurchaseItemsTableTableManager(
+      $_db,
+      $_db.purchaseItems,
+    ).filter((f) => f.billId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_purchaseItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PurchaseBillsTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseBillsTable> {
+  $$PurchaseBillsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get invoiceNo => $composableBuilder(
+    column: $table.invoiceNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get billDate => $composableBuilder(
+    column: $table.billDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get printedTotalPaise => $composableBuilder(
+    column: $table.printedTotalPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sumPaise => $composableBuilder(
+    column: $table.sumPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get verified => $composableBuilder(
+    column: $table.verified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoHash => $composableBuilder(
+    column: $table.photoHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get undoneAt => $composableBuilder(
+    column: $table.undoneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> purchaseItemsRefs(
+    Expression<bool> Function($$PurchaseItemsTableFilterComposer f) f,
+  ) {
+    final $$PurchaseItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.purchaseItems,
+      getReferencedColumn: (t) => t.billId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PurchaseItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.purchaseItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PurchaseBillsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseBillsTable> {
+  $$PurchaseBillsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get invoiceNo => $composableBuilder(
+    column: $table.invoiceNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get billDate => $composableBuilder(
+    column: $table.billDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get printedTotalPaise => $composableBuilder(
+    column: $table.printedTotalPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sumPaise => $composableBuilder(
+    column: $table.sumPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get verified => $composableBuilder(
+    column: $table.verified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoHash => $composableBuilder(
+    column: $table.photoHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get undoneAt => $composableBuilder(
+    column: $table.undoneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseBillsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseBillsTable> {
+  $$PurchaseBillsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get invoiceNo =>
+      $composableBuilder(column: $table.invoiceNo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get billDate =>
+      $composableBuilder(column: $table.billDate, builder: (column) => column);
+
+  GeneratedColumn<int> get printedTotalPaise => $composableBuilder(
+    column: $table.printedTotalPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sumPaise =>
+      $composableBuilder(column: $table.sumPaise, builder: (column) => column);
+
+  GeneratedColumn<bool> get verified =>
+      $composableBuilder(column: $table.verified, builder: (column) => column);
+
+  GeneratedColumn<String> get photoHash =>
+      $composableBuilder(column: $table.photoHash, builder: (column) => column);
+
+  GeneratedColumn<String> get dedupeKey =>
+      $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get undoneAt =>
+      $composableBuilder(column: $table.undoneAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> purchaseItemsRefs<T extends Object>(
+    Expression<T> Function($$PurchaseItemsTableAnnotationComposer a) f,
+  ) {
+    final $$PurchaseItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.purchaseItems,
+      getReferencedColumn: (t) => t.billId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PurchaseItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.purchaseItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PurchaseBillsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseBillsTable,
+          PurchaseBill,
+          $$PurchaseBillsTableFilterComposer,
+          $$PurchaseBillsTableOrderingComposer,
+          $$PurchaseBillsTableAnnotationComposer,
+          $$PurchaseBillsTableCreateCompanionBuilder,
+          $$PurchaseBillsTableUpdateCompanionBuilder,
+          (PurchaseBill, $$PurchaseBillsTableReferences),
+          PurchaseBill,
+          PrefetchHooks Function({bool purchaseItemsRefs})
+        > {
+  $$PurchaseBillsTableTableManager(_$AppDatabase db, $PurchaseBillsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseBillsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseBillsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseBillsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> supplierId = const Value.absent(),
+                Value<String?> invoiceNo = const Value.absent(),
+                Value<DateTime?> billDate = const Value.absent(),
+                Value<int?> printedTotalPaise = const Value.absent(),
+                Value<int> sumPaise = const Value.absent(),
+                Value<bool> verified = const Value.absent(),
+                Value<String?> photoHash = const Value.absent(),
+                Value<String?> dedupeKey = const Value.absent(),
+                Value<DateTime?> undoneAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PurchaseBillsCompanion(
+                id: id,
+                supplierId: supplierId,
+                invoiceNo: invoiceNo,
+                billDate: billDate,
+                printedTotalPaise: printedTotalPaise,
+                sumPaise: sumPaise,
+                verified: verified,
+                photoHash: photoHash,
+                dedupeKey: dedupeKey,
+                undoneAt: undoneAt,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> supplierId = const Value.absent(),
+                Value<String?> invoiceNo = const Value.absent(),
+                Value<DateTime?> billDate = const Value.absent(),
+                Value<int?> printedTotalPaise = const Value.absent(),
+                required int sumPaise,
+                Value<bool> verified = const Value.absent(),
+                Value<String?> photoHash = const Value.absent(),
+                Value<String?> dedupeKey = const Value.absent(),
+                Value<DateTime?> undoneAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PurchaseBillsCompanion.insert(
+                id: id,
+                supplierId: supplierId,
+                invoiceNo: invoiceNo,
+                billDate: billDate,
+                printedTotalPaise: printedTotalPaise,
+                sumPaise: sumPaise,
+                verified: verified,
+                photoHash: photoHash,
+                dedupeKey: dedupeKey,
+                undoneAt: undoneAt,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseBillsTable, PurchaseBill>(table),
+                  $$PurchaseBillsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({purchaseItemsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (purchaseItemsRefs) db.purchaseItems,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (purchaseItemsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PurchaseBill,
+                      $PurchaseBillsTable,
+                      PurchaseItem,
+                      $PurchaseItemsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PurchaseBillsTableReferences
+                          ._purchaseItemsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PurchaseBillsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).purchaseItemsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'bill_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PurchaseBillsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseBillsTable,
+      PurchaseBill,
+      $$PurchaseBillsTableFilterComposer,
+      $$PurchaseBillsTableOrderingComposer,
+      $$PurchaseBillsTableAnnotationComposer,
+      $$PurchaseBillsTableCreateCompanionBuilder,
+      $$PurchaseBillsTableUpdateCompanionBuilder,
+      (PurchaseBill, $$PurchaseBillsTableReferences),
+      PurchaseBill,
+      PrefetchHooks Function({bool purchaseItemsRefs})
+    >;
+typedef $$PurchaseItemsTableCreateCompanionBuilder =
+    PurchaseItemsCompanion Function({
+      Value<int> id,
+      required int billId,
+      Value<int?> productId,
+      required String productName,
+      required int quantity,
+      required int costPiecePaise,
+      Value<int?> mrpPaise,
+    });
+typedef $$PurchaseItemsTableUpdateCompanionBuilder =
+    PurchaseItemsCompanion Function({
+      Value<int> id,
+      Value<int> billId,
+      Value<int?> productId,
+      Value<String> productName,
+      Value<int> quantity,
+      Value<int> costPiecePaise,
+      Value<int?> mrpPaise,
+    });
+
+final class $$PurchaseItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $PurchaseItemsTable, PurchaseItem> {
+  $$PurchaseItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PurchaseBillsTable _billIdTable(_$AppDatabase db) => db.purchaseBills
+      .createAlias('purchase_items__bill_id__purchase_bills__id');
+
+  $$PurchaseBillsTableProcessedTableManager get billId {
+    final $_column = $_itemColumn<int>('bill_id')!;
+
+    final manager = $$PurchaseBillsTableTableManager(
+      $_db,
+      $_db.purchaseBills,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_billIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PurchaseItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseItemsTable> {
+  $$PurchaseItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get productName => $composableBuilder(
+    column: $table.productName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costPiecePaise => $composableBuilder(
+    column: $table.costPiecePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mrpPaise => $composableBuilder(
+    column: $table.mrpPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PurchaseBillsTableFilterComposer get billId {
+    final $$PurchaseBillsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.purchaseBills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PurchaseBillsTableFilterComposer(
+            $db: $db,
+            $table: $db.purchaseBills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PurchaseItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseItemsTable> {
+  $$PurchaseItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get productName => $composableBuilder(
+    column: $table.productName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costPiecePaise => $composableBuilder(
+    column: $table.costPiecePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mrpPaise => $composableBuilder(
+    column: $table.mrpPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PurchaseBillsTableOrderingComposer get billId {
+    final $$PurchaseBillsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.purchaseBills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PurchaseBillsTableOrderingComposer(
+            $db: $db,
+            $table: $db.purchaseBills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PurchaseItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseItemsTable> {
+  $$PurchaseItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => column);
+
+  GeneratedColumn<String> get productName => $composableBuilder(
+    column: $table.productName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get costPiecePaise => $composableBuilder(
+    column: $table.costPiecePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get mrpPaise =>
+      $composableBuilder(column: $table.mrpPaise, builder: (column) => column);
+
+  $$PurchaseBillsTableAnnotationComposer get billId {
+    final $$PurchaseBillsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.purchaseBills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PurchaseBillsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.purchaseBills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PurchaseItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseItemsTable,
+          PurchaseItem,
+          $$PurchaseItemsTableFilterComposer,
+          $$PurchaseItemsTableOrderingComposer,
+          $$PurchaseItemsTableAnnotationComposer,
+          $$PurchaseItemsTableCreateCompanionBuilder,
+          $$PurchaseItemsTableUpdateCompanionBuilder,
+          (PurchaseItem, $$PurchaseItemsTableReferences),
+          PurchaseItem,
+          PrefetchHooks Function({bool billId})
+        > {
+  $$PurchaseItemsTableTableManager(_$AppDatabase db, $PurchaseItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> billId = const Value.absent(),
+                Value<int?> productId = const Value.absent(),
+                Value<String> productName = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> costPiecePaise = const Value.absent(),
+                Value<int?> mrpPaise = const Value.absent(),
+              }) => PurchaseItemsCompanion(
+                id: id,
+                billId: billId,
+                productId: productId,
+                productName: productName,
+                quantity: quantity,
+                costPiecePaise: costPiecePaise,
+                mrpPaise: mrpPaise,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int billId,
+                Value<int?> productId = const Value.absent(),
+                required String productName,
+                required int quantity,
+                required int costPiecePaise,
+                Value<int?> mrpPaise = const Value.absent(),
+              }) => PurchaseItemsCompanion.insert(
+                id: id,
+                billId: billId,
+                productId: productId,
+                productName: productName,
+                quantity: quantity,
+                costPiecePaise: costPiecePaise,
+                mrpPaise: mrpPaise,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseItemsTable, PurchaseItem>(table),
+                  $$PurchaseItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({billId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (billId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.billId,
+                        referencedTable: $$PurchaseItemsTableReferences
+                            ._billIdTable(db),
+                        referencedColumn: $$PurchaseItemsTableReferences
+                            ._billIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PurchaseItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseItemsTable,
+      PurchaseItem,
+      $$PurchaseItemsTableFilterComposer,
+      $$PurchaseItemsTableOrderingComposer,
+      $$PurchaseItemsTableAnnotationComposer,
+      $$PurchaseItemsTableCreateCompanionBuilder,
+      $$PurchaseItemsTableUpdateCompanionBuilder,
+      (PurchaseItem, $$PurchaseItemsTableReferences),
+      PurchaseItem,
+      PrefetchHooks Function({bool billId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5215,4 +7738,10 @@ class $AppDatabaseManager {
       $$BillsTableTableManager(_db, _db.bills);
   $$BillItemsTableTableManager get billItems =>
       $$BillItemsTableTableManager(_db, _db.billItems);
+  $$SuppliersTableTableManager get suppliers =>
+      $$SuppliersTableTableManager(_db, _db.suppliers);
+  $$PurchaseBillsTableTableManager get purchaseBills =>
+      $$PurchaseBillsTableTableManager(_db, _db.purchaseBills);
+  $$PurchaseItemsTableTableManager get purchaseItems =>
+      $$PurchaseItemsTableTableManager(_db, _db.purchaseItems);
 }

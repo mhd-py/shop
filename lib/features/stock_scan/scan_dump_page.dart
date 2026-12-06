@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/photo_hash.dart';
 import '../../data/product_repository.dart';
+import '../../data/supplier_repository.dart';
 import '../../scan/product_match.dart';
 import 'review_page.dart';
 
@@ -35,6 +36,7 @@ class _ScanDumpPageState extends State<ScanDumpPage> {
         builder: (_) => ReviewPage(
           dump: _dump!,
           products: [for (final p in list) MatchCandidate(p.id, p.name)],
+          suppliers: SupplierRepository(widget.products.database),
         ),
       ),
     );
