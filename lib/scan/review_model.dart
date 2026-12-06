@@ -1,6 +1,8 @@
-import 'line_solver.dart';
+import 'bill_checks.dart';
+import 'bill_info.dart';
 import 'ocr_dump.dart';
 import 'product_match.dart';
+import 'table_reader.dart';
 
 enum CheckStatus { green, orange, red }
 
@@ -14,8 +16,9 @@ class ReviewLine {
     this.productId,
     this.suggestions = const [],
     this.ticked = true,
-    this.glued = false,
+    this.verified = true,
     this.ambiguous = false,
+    this.repairs = const [],
   });
   String name;
   int qty;
@@ -28,15 +31,41 @@ class ReviewLine {
   int? productId;
   final List<ProductSuggestion> suggestions;
   bool ticked;
-  final bool glued, ambiguous;
+
+  /// The reader checked the maths for this line.
+  final bool verified, ambiguous;
+
+  /// What had to be repaired to read this line.
+  final List<String> repairs;
 }
 
 class ReviewResult {
-  const ReviewResult(this.lines, this.sumPaise, this.printedPaise, this.status);
+  ReviewResult(
+    this.lines,
+    this.sumPaise,
+    this.printedPaise,
+    this.status,
+    this.candidates, {
+    this.readFailed = false,
+    this.notes = const [],
+    this.missingRows = 0,
+  });
   final List<ReviewLine> lines;
   final int sumPaise;
   final int? printedPaise;
   final CheckStatus status;
+
+  /// Possible printed grand totals found below the table.
+  final List<int> candidates;
+
+  /// No item table could be found in the photo.
+  final bool readFailed;
+
+  /// Warnings from the extra checks (missing lines, GST).
+  final List<String> notes;
+
+  /// Lines the serial numbers say are missing.
+  final int missingRows;
 }
 
 /// Green: line sum matches the printed total (within Rs 1).
@@ -48,34 +77,56 @@ CheckStatus checkStatus(int sumPaise, List<int> candidates) {
       : CheckStatus.red;
 }
 
-ReviewResult buildReview(
-  List<OcrRow> rows,
-  List<MatchCandidate> products,
-  List<int> totalCandidates,
-) {
+ReviewResult buildReview(List<OcrWord> words, List<MatchCandidate> products) {
+  final tr = readTable(words);
+  if (tr == null) {
+    return ReviewResult(<ReviewLine>[], 0, null, CheckStatus.orange, <int>[],
+        readFailed: true);
+  }
+  final info = readBillInfo(tr.rows, lastItemRow: tr.layout.end - 1);
   final lines = <ReviewLine>[];
   var sum = 0;
-  for (final r in rows) {
-    final l = solveRow(r);
-    if (l == null) continue;
-    sum += l.totalPaise;
-    final sug = suggestProducts(l.name, products);
+  for (final l in tr.lines) {
+    final qty = l.qty ?? 0;
+    final total = l.totalPaise;
+    if (total != null) sum += total;
+    final cost = (total != null && qty > 0) ? (total / qty).round() : 0;
+    final sug = l.name.isEmpty
+        ? <ProductSuggestion>[]
+        : suggestProducts(l.name, products);
     lines.add(ReviewLine(
       name: l.name,
-      qty: l.qty,
-      costPiecePaise: (l.totalPaise / l.qty).round(),
+      qty: qty,
+      costPiecePaise: cost,
       mrpPaise: l.mrpPaise,
       productId: sug.isNotEmpty && sug.first.exact ? sug.first.id : null,
       suggestions: sug,
-      ticked: !l.ambiguous,
-      glued: l.glued,
+      ticked: l.verified,
+      verified: l.verified,
       ambiguous: l.ambiguous,
+      repairs: l.repairs,
     ));
   }
-  final status = checkStatus(sum, totalCandidates);
   int? printed;
-  for (final c in totalCandidates) {
+  for (final c in info.totalCandidates) {
     if ((c - sum).abs() <= 100) printed = c;
   }
-  return ReviewResult(lines, sum, printed, status);
+  var lineGst = 0;
+  for (final l in tr.lines) {
+    if (l.grossPaise != null && l.totalPaise != null) {
+      lineGst += l.totalPaise! - l.grossPaise!;
+    }
+  }
+  final serial = maxSerial(tr.rows, tr.layout.start, tr.layout.end);
+  final missing = missingRows(serial, tr.lines.length);
+  final gst = gstMatches(tr.rows, tr.layout.end, lineGst);
+  final notes = <String>[
+    if (missing > 0)
+      '$missing line(s) may be missing: serial numbers go up to $serial',
+    if (gst == false) 'GST on the lines does not match the tax on the bill',
+  ];
+  return ReviewResult(
+      lines, sum, printed, checkStatus(sum, info.totalCandidates),
+      info.totalCandidates,
+      notes: notes, missingRows: missing);
 }

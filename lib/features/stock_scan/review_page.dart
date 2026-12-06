@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
-import '../../scan/bill_info.dart';
 import '../../scan/ocr_dump.dart';
 import '../../scan/product_match.dart';
 import '../../scan/review_model.dart';
@@ -19,14 +18,20 @@ class ReviewPage extends StatefulWidget {
 class _ReviewPageState extends State<ReviewPage> {
   late final List<ReviewLine> _lines;
   late final List<int> _candidates;
+  bool _readFailed = false;
+  List<String> _notes = const [];
+  bool _rowWarn = false;
 
   @override
   void initState() {
     super.initState();
     final words = parseDumpWords(widget.dump);
-    final rows = groupRows(words, estimateSlope(words));
-    _candidates = readBillInfo(rows).totalCandidates;
-    _lines = buildReview(rows, widget.products, _candidates).lines;
+    final r = buildReview(words, widget.products);
+    _candidates = r.candidates;
+    _lines = r.lines;
+    _readFailed = r.readFailed;
+    _notes = r.notes;
+    _rowWarn = r.missingRows > 0;
   }
 
   int get _sum => _lines
@@ -41,10 +46,17 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   Widget _checkBar() {
-    final s = checkStatus(_sum, _candidates);
+    var s = checkStatus(_sum, _candidates);
+    if (s == CheckStatus.green && _rowWarn) s = CheckStatus.orange;
     final (color, icon, text) = switch (s) {
       CheckStatus.green => (Colors.green, Icons.check_circle, 'Total matches the bill'),
-      CheckStatus.orange => (Colors.orange, Icons.help, 'Printed total not read. Check by eye'),
+      CheckStatus.orange => (
+          Colors.orange,
+          Icons.help,
+          _candidates.isEmpty
+              ? 'Printed total not read. Check by eye'
+              : 'Total matches, but read the notes below'
+        ),
       CheckStatus.red => (Colors.red, Icons.error, 'Total does not match the bill. Check the lines'),
     };
     return Card(
@@ -52,7 +64,8 @@ class _ReviewPageState extends State<ReviewPage> {
       child: ListTile(
         leading: Icon(icon, color: color),
         title: Text(text),
-        subtitle: Text('Ticked lines: ${formatRupees(_sum)}'),
+        subtitle: Text(
+            ['Ticked lines: ${formatRupees(_sum)}', ..._notes].join('\n')),
       ),
     );
   }
@@ -141,7 +154,10 @@ class _ReviewPageState extends State<ReviewPage> {
                   label: Text('Use: ${s.name}'),
                   onPressed: () => setState(() => l.productId = s.id),
                 ),
-              if (l.glued) const Chip(label: Text('Qty and rate were joined. Check')),
+              if (l.repairs.isNotEmpty)
+                Chip(label: Text('Repaired: ${l.repairs.join(', ')}')),
+              if (!l.verified && !l.ambiguous)
+                const Chip(label: Text('Not verified. Check')),
               if (l.ambiguous) const Chip(label: Text('Unclear reading. Check')),
             ]),
           ],
@@ -160,7 +176,16 @@ class _ReviewPageState extends State<ReviewPage> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _checkBar(),
+              _readFailed
+                  ? const Card(
+                      child: ListTile(
+                        leading: Icon(Icons.error_outline, color: Colors.red),
+                        title: Text('Could not read the bill'),
+                        subtitle:
+                            Text('Retake the photo, or add the lines by hand.'),
+                      ),
+                    )
+                  : _checkBar(),
               const SizedBox(height: 8),
               for (final l in _lines) _card(l),
               OutlinedButton.icon(

@@ -1,4 +1,4 @@
-import 'line_solver.dart';
+import 'text_utils.dart';
 import 'ocr_dump.dart';
 
 class Gstin {
@@ -55,12 +55,9 @@ DateTime? parseBillDate(String s) {
 String _norm(String w) =>
     w.toLowerCase().replaceAll(RegExp(r'[.:]+$'), '').replaceAll(RegExp(r'^[.:]+'), '');
 
-BillInfo readBillInfo(List<OcrRow> rows) {
+BillInfo readBillInfo(List<OcrRow> rows, {required int lastItemRow}) {
   // Last row that solves as an item line.
-  var lastItem = -1;
-  for (var i = 0; i < rows.length; i++) {
-    if (solveRow(rows[i]) != null) lastItem = i;
-  }
+  final lastItem = lastItemRow;
 
   final gstins = <Gstin>[];
   String? invoice, supplier;

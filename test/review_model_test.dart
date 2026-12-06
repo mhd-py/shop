@@ -1,38 +1,48 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shop/scan/bill_info.dart';
 import 'package:shop/scan/ocr_dump.dart';
 import 'package:shop/scan/product_match.dart';
 import 'package:shop/scan/review_model.dart';
 
-ReviewResult review(String path, List<MatchCandidate> products) {
-  final words = parseDumpWords(File(path).readAsStringSync());
-  final rows = groupRows(words, estimateSlope(words));
-  return buildReview(rows, products, readBillInfo(rows).totalCandidates);
-}
+ReviewResult review(String name, List<MatchCandidate> products) => buildReview(
+    parseDumpWords(File('test/fixtures/$name.txt').readAsStringSync()),
+    products);
 
 void main() {
-  test('bill 1: cost per piece, MRP, green check', () {
-    final r = review('test/fixtures/bill1_full.txt', const []);
+  test('bill 1: cost per piece, MRP, green check, all ticked', () {
+    final r = review('bill1_full', const []);
+    expect(r.readFailed, false);
     expect(r.status, CheckStatus.green);
     expect(r.sumPaise, 69794);
     expect(r.lines.map((l) => l.qty), [12, 2, 2, 2, 1]);
-    expect(r.lines.map((l) => l.costPiecePaise), [3375, 3450, 3450, 3450, 8598]);
+    expect(
+        r.lines.map((l) => l.costPiecePaise), [3375, 3450, 3450, 3450, 8598]);
     expect(r.lines.map((l) => l.mrpPaise), [3800, 4000, 4000, 4000, 10000]);
-    expect(r.lines.every((l) => l.ticked && l.productId == null), true);
+    expect(r.lines.every((l) => l.ticked && l.verified && l.productId == null),
+        true);
   });
 
-  test('bill 2: MRP read, exact match chosen, suggestion only otherwise', () {
-    final r = review('test/fixtures/bill2_full.txt', const [
+  test('bill 2: glued line repaired but ticked, MRP read, matching', () {
+    final r = review('bill2_full', const [
       MatchCandidate(7, 'FC Scale 15cm'),
       MatchCandidate(8, 'Balaji Wax Crayons Big'),
     ]);
     expect(r.status, CheckStatus.green);
+    expect(r.printedPaise, 31800);
     expect(r.lines.map((l) => l.mrpPaise), [32400, 500, 1200]);
+    expect(r.lines[0].repairs, contains('glued qty+rate'));
+    expect(r.lines[0].ticked, true);
     expect(r.lines[1].productId, 7);
     expect(r.lines[2].productId, null);
     expect(r.lines[2].suggestions.first.id, 8);
+  });
+
+  test('no table found: nothing invented', () {
+    final r = buildReview(const [], const []);
+    expect(r.readFailed, true);
+    expect(r.lines, isEmpty);
+    r.lines.add(ReviewLine(name: '', qty: 1, costPiecePaise: 0));
   });
 
   test('status', () {
