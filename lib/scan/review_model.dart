@@ -71,6 +71,8 @@ class ReviewResult {
     this.usedSavedLayout = false,
     this.fitRows = 0,
     this.evaluated = 0,
+    this.invoiceNo,
+    this.billDate,
   });
   final List<ReviewLine> lines;
   final int sumPaise;
@@ -101,6 +103,10 @@ class ReviewResult {
 
   /// A saved column layout for this supplier was used.
   final bool usedSavedLayout;
+
+  /// Invoice number and date read from the bill, when found.
+  final String? invoiceNo;
+  final DateTime? billDate;
 
   /// Rows where the maths fits the chosen columns, out of those checkable.
   final int fitRows, evaluated;
@@ -215,6 +221,8 @@ ReviewResult buildReview(
       columns: columns,
       supplierGstin: gstin,
       supplierName: info.supplierName,
+      invoiceNo: info.invoiceNo,
+      billDate: info.date,
       usedSavedLayout: usedSaved,
       fitRows: tr.roles.fitRows,
       evaluated: tr.roles.evaluated);

@@ -9,7 +9,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/photo_hash.dart';
 import '../../data/product_repository.dart';
+import '../../data/purchase_repository.dart';
 import '../../data/supplier_repository.dart';
+import 'scanned_bills_page.dart';
 import '../../scan/product_match.dart';
 import 'review_page.dart';
 
@@ -37,6 +39,7 @@ class _ScanDumpPageState extends State<ScanDumpPage> {
           dump: _dump!,
           products: [for (final p in list) MatchCandidate(p.id, p.name)],
           suppliers: SupplierRepository(widget.products.database),
+          purchases: PurchaseRepository(widget.products.database),
         ),
       ),
     );
@@ -101,7 +104,22 @@ class _ScanDumpPageState extends State<ScanDumpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan bill (test)')),
+      appBar: AppBar(
+        title: const Text('Scan bill (test)'),
+        actions: [
+          IconButton(
+            tooltip: 'Scanned bills',
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ScannedBillsPage(
+                    purchases: PurchaseRepository(widget.products.database)),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: kIsWeb
           ? const Center(
               child: Padding(

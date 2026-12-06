@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../data/purchase_repository.dart';
 import '../../data/supplier_repository.dart';
+import '../../scan/purchase_from_review.dart';
+import 'scanned_bills_page.dart';
 import '../../scan/ocr_dump.dart';
 import '../../scan/product_match.dart';
 import '../../scan/review_model.dart';
@@ -22,12 +25,16 @@ class ReviewPage extends StatefulWidget {
     required this.dump,
     required this.products,
     this.suppliers,
+    this.purchases,
   });
   final String dump;
   final List<MatchCandidate> products;
 
   /// Remembers each supplier's column layout. Null means no memory.
   final SupplierRepository? suppliers;
+
+  /// Saves the bill. Null means saving is not available.
+  final PurchaseRepository? purchases;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -45,11 +52,16 @@ class _ReviewPageState extends State<ReviewPage> {
   List<String>? _saved;
   String? _gstin, _supplierName;
   int _fit = 0, _eval = 0;
+  ReviewResult? _result;
+  bool _saving = false;
+  String? _photoHash;
 
   @override
   void initState() {
     super.initState();
     _words = parseDumpWords(widget.dump);
+    _photoHash = RegExp(r'photo_hash:\s*([0-9a-f]{64})')
+        .firstMatch(widget.dump)?[1];
     _load();
     _applySaved();
   }
@@ -57,6 +69,7 @@ class _ReviewPageState extends State<ReviewPage> {
   void _load() {
     final r = buildReview(_words, widget.products,
         columnChoice: _choice, savedLayout: _saved);
+    _result = r;
     _gstin = r.supplierGstin;
     _supplierName = r.supplierName;
     _fit = r.fitRows;
@@ -200,6 +213,93 @@ class _ReviewPageState extends State<ReviewPage> {
       _load();
     });
     await _rememberLayout(picked);
+  }
+
+  void _say(ScaffoldMessengerState m, String text) => m
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _save() async {
+    final repo = widget.purchases;
+    final r = _result;
+    if (repo == null || r == null || _saving) return;
+    final input = purchaseFromReview(
+      lines: _lines.where((l) => l.ticked).toList(),
+      result: r,
+      photoHash: _photoHash,
+    );
+    if (!input.verified) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Save without full checks?'),
+          content: const Text('Some lines or the total could not be checked. '
+              'The bill will be saved marked Unverified.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Save anyway')),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
+    await _doSave(repo, input, allowSoft: false);
+  }
+
+  Future<void> _doSave(PurchaseRepository repo, PurchaseInput input,
+      {required bool allowSoft}) async {
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final res = await repo.save(input, allowSoft: allowSoft);
+      if (!mounted) return;
+      Navigator.pop(context);
+      _say(messenger,
+          'Stock added: ${res.added} new, ${res.updated} updated');
+    } on PurchaseDuplicate catch (e) {
+      if (!mounted) return;
+      final exact = e.info.kind == DuplicateKind.exact;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(exact ? 'Bill already added' : 'Possible duplicate'),
+          content: Text(e.info.message),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'cancel'),
+                child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'view'),
+                child: const Text('View')),
+            if (!exact)
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, 'add'),
+                  child: const Text('Add anyway')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (choice == 'view') {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => ScannedBillsPage(purchases: repo)),
+        );
+      }
+      if (choice == 'add' && mounted) {
+        await _doSave(repo, input, allowSoft: true);
+      }
+    } on PurchaseException catch (e) {
+      _say(messenger, e.message);
+    } catch (e) {
+      _say(messenger, 'Could not save: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Widget _checkBar() {
@@ -372,11 +472,17 @@ class _ReviewPageState extends State<ReviewPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const SafeArea(
+      bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: FilledButton(
-              onPressed: null, child: Text('Save (comes next)')),
+            onPressed: (widget.purchases == null ||
+                    _saving ||
+                    !_lines.any((l) => l.ticked))
+                ? null
+                : _save,
+            child: Text(_saving ? 'Saving...' : 'Save to stock'),
+          ),
         ),
       ),
     );

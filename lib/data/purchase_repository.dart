@@ -108,6 +108,14 @@ class _Plan {
   final int costUnit;
 }
 
+/// A saved bill with its supplier name and lines, for the list screen.
+class PurchaseBillView {
+  const PurchaseBillView(this.bill, this.supplierName, this.items);
+  final PurchaseBill bill;
+  final String supplierName;
+  final List<PurchaseItem> items;
+}
+
 class PurchaseRepository {
   PurchaseRepository(this._db)
       : _suppliers = SupplierRepository(_db),
@@ -299,6 +307,30 @@ class PurchaseRepository {
         }
         return PurchaseSaveResult(billId, result.added, result.updated);
       });
+
+  /// All saved bills, newest first, with supplier name and lines.
+  Future<List<PurchaseBillView>> loadBills() async {
+    final bills = await (_db.select(_db.purchaseBills)
+          ..orderBy([(t) => OrderingTerm.desc(t.id)]))
+        .get();
+    final out = <PurchaseBillView>[];
+    for (final b in bills) {
+      var name = '';
+      final sid = b.supplierId;
+      if (sid != null) {
+        final s = await (_db.select(_db.suppliers)
+              ..where((t) => t.id.equals(sid)))
+            .getSingleOrNull();
+        name = s?.name ?? '';
+      }
+      final items = await (_db.select(_db.purchaseItems)
+            ..where((t) => t.billId.equals(b.id))
+            ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+          .get();
+      out.add(PurchaseBillView(b, name, items));
+    }
+    return out;
+  }
 
   /// Takes the bill's stock back and frees its duplicate key. Refused when
   /// some of the stock has been sold since.
