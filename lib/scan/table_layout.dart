@@ -251,9 +251,31 @@ TableLayout? detectTable(List<OcrRow> rows) {
     }
   }
 
+  // Without a header the table may start on a damaged row (lost cells), so
+  // extend upwards over rows with a plain number lying in a detected column.
+  var startOut = start;
+  if (header == null) {
+    final gaps = <double>[
+      for (var i = start + 1; i < end; i++) rows[i].y - rows[i - 1].y
+    ];
+    final maxGap = gaps.isEmpty ? double.infinity : _median(gaps) * 1.6;
+    var i = start - 1;
+    while (i >= 0 &&
+        !_isStopRow(rows[i]) &&
+        rows[startOut].y - rows[i].y <= maxGap) {
+      final aligned = rows[i].words.any((w) =>
+          _plain(w.text) &&
+          w.text.replaceAll(RegExp(r'\D'), '').length <= 8 &&
+          spans.any((s) => w.cx >= s.l - medH && w.cx <= s.r + medH));
+      if (!aligned) break;
+      startOut = i;
+      i--;
+    }
+  }
+
   return TableLayout(
     headerFrom: from,
-    start: start,
+    start: startOut,
     end: end,
     columns: [
       for (var c = 0; c < spans.length; c++)

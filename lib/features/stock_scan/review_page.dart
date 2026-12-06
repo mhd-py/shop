@@ -31,7 +31,7 @@ class _ReviewPageState extends State<ReviewPage> {
     _lines = r.lines;
     _readFailed = r.readFailed;
     _notes = r.notes;
-    _rowWarn = r.missingRows > 0;
+    _rowWarn = r.missingRows > 0 || r.columnsUnclear;
   }
 
   int get _sum => _lines

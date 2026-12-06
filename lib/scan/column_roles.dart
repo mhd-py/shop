@@ -1,20 +1,23 @@
-import 'text_utils.dart' show numbersIn;
 import 'ocr_dump.dart';
 import 'table_layout.dart';
+import 'text_utils.dart';
 
-const _required = ['qty', 'rate', 'gross', 'total'];
 const _gstRates = [0, 5, 12, 18, 28];
 
 class ColumnRoles {
-  const ColumnRoles(this.byRole, this.fitRows, this.evaluated, this.confident);
+  const ColumnRoles(this.byRole, this.fitRows, this.evaluated, this.confident,
+      {this.threeColumn = false});
 
   /// Role name to column index. Always has qty, rate, gross, total.
-  /// May also have mrp.
+  /// May also have mrp. In three-column mode gross is the total column.
   final Map<String, int> byRole;
 
-  /// Rows where the maths fits, out of [evaluated] rows with all four values.
+  /// Rows where the maths fits, out of [evaluated] rows with all values.
   final int fitRows, evaluated;
   final bool confident;
+
+  /// The bill has only qty, rate and amount (amount = qty x rate).
+  final bool threeColumn;
 }
 
 class RowCells {
@@ -89,41 +92,48 @@ int? gstOf(double g, double t) {
 bool fitsMaths(double q, double r, double g, double t) =>
     grossFits(q, r, g) && gstOf(g, t) != null;
 
-/// Step 3 of the table reader: which column holds qty, rate, gross, total.
-/// Returns null when there are fewer than 4 columns.
-ColumnRoles? assignRoles(List<OcrRow> rows, TableLayout t) {
-  final k = t.columns.length;
-  if (k < 4) return null;
-  final m = cellMatrix(rows, t);
+class _Found {
+  _Found(this.pick, this.fit, this.eval, this.score);
+  final List<int> pick;
+  final int fit, eval, score;
+  bool get confident => eval > 0 && fit >= 1 && fit >= 0.6 * eval;
+}
 
-  var bestScore = -1;
-  var bestFit = 0, bestEval = 0;
-  List<int>? best;
-  final pick = List<int>.filled(4, -1);
+/// Tries every ordered choice of distinct columns for [names] and keeps the
+/// one whose maths fits the most rows (header and order break ties).
+_Found _search(List<List<double?>> m, TableLayout t, List<String> names) {
+  final k = t.columns.length;
+  final n = names.length;
+  var best = -1;
+  var bestPick = <int>[];
+  var bf = 0, be = 0;
+  final pick = List<int>.filled(n, -1);
   final used = <int>{};
 
   void go(int d) {
-    if (d == 4) {
+    if (d == n) {
       var fit = 0, ev = 0;
       for (final row in m) {
-        final q = row[pick[0]], r = row[pick[1]];
-        final g = row[pick[2]], tt = row[pick[3]];
-        if (q == null || r == null || g == null || tt == null) continue;
+        final v = [for (final c in pick) row[c]];
+        if (v.any((e) => e == null)) continue;
         ev++;
-        if (fitsMaths(q, r, g, tt)) fit++;
+        final ok = n == 4
+            ? fitsMaths(v[0]!, v[1]!, v[2]!, v[3]!)
+            : grossFits(v[0]!, v[1]!, v[2]!);
+        if (ok) fit++;
       }
       var score = fit * 10;
-      for (var i = 0; i < 4; i++) {
-        if (t.columns[pick[i]].role == _required[i]) score += 4;
+      for (var i = 0; i < n; i++) {
+        if (t.columns[pick[i]].role == names[i]) score += 4;
       }
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < n - 1; i++) {
         if (pick[i] < pick[i + 1]) score += 1;
       }
-      if (score > bestScore) {
-        bestScore = score;
-        best = [...pick];
-        bestFit = fit;
-        bestEval = ev;
+      if (score > best) {
+        best = score;
+        bestPick = [...pick];
+        bf = fit;
+        be = ev;
       }
       return;
     }
@@ -137,8 +147,36 @@ ColumnRoles? assignRoles(List<OcrRow> rows, TableLayout t) {
   }
 
   go(0);
-  final b = best!;
-  final byRole = {for (var i = 0; i < 4; i++) _required[i]: b[i]};
+  return _Found(bestPick, bf, be, best);
+}
+
+/// Step 3 of the table reader: which column holds qty, rate, gross, total.
+/// Bills with only qty, rate and amount are read as three columns.
+/// Returns null when there are fewer than 3 columns.
+ColumnRoles? assignRoles(List<OcrRow> rows, TableLayout t) {
+  final k = t.columns.length;
+  if (k < 3) return null;
+  final m = cellMatrix(rows, t);
+
+  final f4 = k >= 4 ? _search(m, t, ['qty', 'rate', 'gross', 'total']) : null;
+  final f3 = _search(m, t, ['qty', 'rate', 'total']);
+
+  _Found chosen;
+  var three = false;
+  if (f4 != null && f4.confident) {
+    chosen = f4;
+  } else if (k == 3 ? f3.confident : f3.eval >= 2 && f3.fit >= 0.8 * f3.eval) {
+    chosen = f3;
+    three = true;
+  } else {
+    chosen = f4 ?? f3;
+    three = f4 == null;
+  }
+
+  final b = chosen.pick;
+  final byRole = three
+      ? {'qty': b[0], 'rate': b[1], 'total': b[2], 'gross': b[2]}
+      : {'qty': b[0], 'rate': b[1], 'gross': b[2], 'total': b[3]};
 
   // MRP: the header says so, else an unused column whose values are mostly
   // at least the rate (nearest to qty first).
@@ -176,7 +214,6 @@ ColumnRoles? assignRoles(List<OcrRow> rows, TableLayout t) {
   }
   if (mrp != null) byRole['mrp'] = mrp;
 
-  final confident =
-      bestEval > 0 && bestFit >= 1 && bestFit >= 0.6 * bestEval;
-  return ColumnRoles(byRole, bestFit, bestEval, confident);
+  return ColumnRoles(byRole, chosen.fit, chosen.eval, chosen.confident,
+      threeColumn: three);
 }

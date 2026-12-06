@@ -49,6 +49,7 @@ class ReviewResult {
     this.readFailed = false,
     this.notes = const [],
     this.missingRows = 0,
+    this.columnsUnclear = false,
   });
   final List<ReviewLine> lines;
   final int sumPaise;
@@ -66,6 +67,9 @@ class ReviewResult {
 
   /// Lines the serial numbers say are missing.
   final int missingRows;
+
+  /// The reader was not sure which column is which.
+  final bool columnsUnclear;
 }
 
 /// Green: line sum matches the printed total (within Rs 1).
@@ -101,7 +105,7 @@ ReviewResult buildReview(List<OcrWord> words, List<MatchCandidate> products) {
       mrpPaise: l.mrpPaise,
       productId: sug.isNotEmpty && sug.first.exact ? sug.first.id : null,
       suggestions: sug,
-      ticked: l.verified,
+      ticked: l.verified && tr.confident,
       verified: l.verified,
       ambiguous: l.ambiguous,
       repairs: l.repairs,
@@ -124,9 +128,10 @@ ReviewResult buildReview(List<OcrWord> words, List<MatchCandidate> products) {
     if (missing > 0)
       '$missing line(s) may be missing: serial numbers go up to $serial',
     if (gst == false) 'GST on the lines does not match the tax on the bill',
+    if (!tr.confident) 'Columns unclear: check every line',
   ];
   return ReviewResult(
       lines, sum, printed, checkStatus(sum, info.totalCandidates),
       info.totalCandidates,
-      notes: notes, missingRows: missing);
+      notes: notes, missingRows: missing, columnsUnclear: !tr.confident);
 }
