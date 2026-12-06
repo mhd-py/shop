@@ -4321,6 +4321,43 @@ class $PurchaseItemsTable extends PurchaseItems
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _prevCostPaiseMeta = const VerificationMeta(
+    'prevCostPaise',
+  );
+  @override
+  late final GeneratedColumn<int> prevCostPaise = GeneratedColumn<int>(
+    'prev_cost_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _costUnitPaiseMeta = const VerificationMeta(
+    'costUnitPaise',
+  );
+  @override
+  late final GeneratedColumn<int> costUnitPaise = GeneratedColumn<int>(
+    'cost_unit_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdProductMeta = const VerificationMeta(
+    'createdProduct',
+  );
+  @override
+  late final GeneratedColumn<bool> createdProduct = GeneratedColumn<bool>(
+    'created_product',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("created_product" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4330,6 +4367,9 @@ class $PurchaseItemsTable extends PurchaseItems
     quantity,
     costPiecePaise,
     mrpPaise,
+    prevCostPaise,
+    costUnitPaise,
+    createdProduct,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4396,6 +4436,35 @@ class $PurchaseItemsTable extends PurchaseItems
         mrpPaise.isAcceptableOrUnknown(data['mrp_paise']!, _mrpPaiseMeta),
       );
     }
+    if (data.containsKey('prev_cost_paise')) {
+      context.handle(
+        _prevCostPaiseMeta,
+        prevCostPaise.isAcceptableOrUnknown(
+          data['prev_cost_paise']!,
+          _prevCostPaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cost_unit_paise')) {
+      context.handle(
+        _costUnitPaiseMeta,
+        costUnitPaise.isAcceptableOrUnknown(
+          data['cost_unit_paise']!,
+          _costUnitPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_costUnitPaiseMeta);
+    }
+    if (data.containsKey('created_product')) {
+      context.handle(
+        _createdProductMeta,
+        createdProduct.isAcceptableOrUnknown(
+          data['created_product']!,
+          _createdProductMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4433,6 +4502,18 @@ class $PurchaseItemsTable extends PurchaseItems
         DriftSqlType.int,
         data['${effectivePrefix}mrp_paise'],
       ),
+      prevCostPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}prev_cost_paise'],
+      ),
+      costUnitPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_unit_paise'],
+      )!,
+      createdProduct: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}created_product'],
+      )!,
     );
   }
 
@@ -4452,6 +4533,16 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
   final int quantity;
   final int costPiecePaise;
   final int? mrpPaise;
+
+  /// Cost per stock unit before this bill. Null when this bill made the
+  /// product. Used by undo.
+  final int? prevCostPaise;
+
+  /// Cost per stock unit this bill set (per pack for pack products).
+  final int costUnitPaise;
+
+  /// This bill created the product.
+  final bool createdProduct;
   const PurchaseItem({
     required this.id,
     required this.billId,
@@ -4460,6 +4551,9 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
     required this.quantity,
     required this.costPiecePaise,
     this.mrpPaise,
+    this.prevCostPaise,
+    required this.costUnitPaise,
+    required this.createdProduct,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4475,6 +4569,11 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
     if (!nullToAbsent || mrpPaise != null) {
       map['mrp_paise'] = Variable<int>(mrpPaise);
     }
+    if (!nullToAbsent || prevCostPaise != null) {
+      map['prev_cost_paise'] = Variable<int>(prevCostPaise);
+    }
+    map['cost_unit_paise'] = Variable<int>(costUnitPaise);
+    map['created_product'] = Variable<bool>(createdProduct);
     return map;
   }
 
@@ -4491,6 +4590,11 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
       mrpPaise: mrpPaise == null && nullToAbsent
           ? const Value.absent()
           : Value(mrpPaise),
+      prevCostPaise: prevCostPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prevCostPaise),
+      costUnitPaise: Value(costUnitPaise),
+      createdProduct: Value(createdProduct),
     );
   }
 
@@ -4507,6 +4611,9 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
       quantity: serializer.fromJson<int>(json['quantity']),
       costPiecePaise: serializer.fromJson<int>(json['costPiecePaise']),
       mrpPaise: serializer.fromJson<int?>(json['mrpPaise']),
+      prevCostPaise: serializer.fromJson<int?>(json['prevCostPaise']),
+      costUnitPaise: serializer.fromJson<int>(json['costUnitPaise']),
+      createdProduct: serializer.fromJson<bool>(json['createdProduct']),
     );
   }
   @override
@@ -4520,6 +4627,9 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
       'quantity': serializer.toJson<int>(quantity),
       'costPiecePaise': serializer.toJson<int>(costPiecePaise),
       'mrpPaise': serializer.toJson<int?>(mrpPaise),
+      'prevCostPaise': serializer.toJson<int?>(prevCostPaise),
+      'costUnitPaise': serializer.toJson<int>(costUnitPaise),
+      'createdProduct': serializer.toJson<bool>(createdProduct),
     };
   }
 
@@ -4531,6 +4641,9 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
     int? quantity,
     int? costPiecePaise,
     Value<int?> mrpPaise = const Value.absent(),
+    Value<int?> prevCostPaise = const Value.absent(),
+    int? costUnitPaise,
+    bool? createdProduct,
   }) => PurchaseItem(
     id: id ?? this.id,
     billId: billId ?? this.billId,
@@ -4539,6 +4652,11 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
     quantity: quantity ?? this.quantity,
     costPiecePaise: costPiecePaise ?? this.costPiecePaise,
     mrpPaise: mrpPaise.present ? mrpPaise.value : this.mrpPaise,
+    prevCostPaise: prevCostPaise.present
+        ? prevCostPaise.value
+        : this.prevCostPaise,
+    costUnitPaise: costUnitPaise ?? this.costUnitPaise,
+    createdProduct: createdProduct ?? this.createdProduct,
   );
   PurchaseItem copyWithCompanion(PurchaseItemsCompanion data) {
     return PurchaseItem(
@@ -4553,6 +4671,15 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
           ? data.costPiecePaise.value
           : this.costPiecePaise,
       mrpPaise: data.mrpPaise.present ? data.mrpPaise.value : this.mrpPaise,
+      prevCostPaise: data.prevCostPaise.present
+          ? data.prevCostPaise.value
+          : this.prevCostPaise,
+      costUnitPaise: data.costUnitPaise.present
+          ? data.costUnitPaise.value
+          : this.costUnitPaise,
+      createdProduct: data.createdProduct.present
+          ? data.createdProduct.value
+          : this.createdProduct,
     );
   }
 
@@ -4565,7 +4692,10 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
           ..write('productName: $productName, ')
           ..write('quantity: $quantity, ')
           ..write('costPiecePaise: $costPiecePaise, ')
-          ..write('mrpPaise: $mrpPaise')
+          ..write('mrpPaise: $mrpPaise, ')
+          ..write('prevCostPaise: $prevCostPaise, ')
+          ..write('costUnitPaise: $costUnitPaise, ')
+          ..write('createdProduct: $createdProduct')
           ..write(')'))
         .toString();
   }
@@ -4579,6 +4709,9 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
     quantity,
     costPiecePaise,
     mrpPaise,
+    prevCostPaise,
+    costUnitPaise,
+    createdProduct,
   );
   @override
   bool operator ==(Object other) =>
@@ -4590,7 +4723,10 @@ class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
           other.productName == this.productName &&
           other.quantity == this.quantity &&
           other.costPiecePaise == this.costPiecePaise &&
-          other.mrpPaise == this.mrpPaise);
+          other.mrpPaise == this.mrpPaise &&
+          other.prevCostPaise == this.prevCostPaise &&
+          other.costUnitPaise == this.costUnitPaise &&
+          other.createdProduct == this.createdProduct);
 }
 
 class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
@@ -4601,6 +4737,9 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
   final Value<int> quantity;
   final Value<int> costPiecePaise;
   final Value<int?> mrpPaise;
+  final Value<int?> prevCostPaise;
+  final Value<int> costUnitPaise;
+  final Value<bool> createdProduct;
   const PurchaseItemsCompanion({
     this.id = const Value.absent(),
     this.billId = const Value.absent(),
@@ -4609,6 +4748,9 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
     this.quantity = const Value.absent(),
     this.costPiecePaise = const Value.absent(),
     this.mrpPaise = const Value.absent(),
+    this.prevCostPaise = const Value.absent(),
+    this.costUnitPaise = const Value.absent(),
+    this.createdProduct = const Value.absent(),
   });
   PurchaseItemsCompanion.insert({
     this.id = const Value.absent(),
@@ -4618,10 +4760,14 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
     required int quantity,
     required int costPiecePaise,
     this.mrpPaise = const Value.absent(),
+    this.prevCostPaise = const Value.absent(),
+    required int costUnitPaise,
+    this.createdProduct = const Value.absent(),
   }) : billId = Value(billId),
        productName = Value(productName),
        quantity = Value(quantity),
-       costPiecePaise = Value(costPiecePaise);
+       costPiecePaise = Value(costPiecePaise),
+       costUnitPaise = Value(costUnitPaise);
   static Insertable<PurchaseItem> custom({
     Expression<int>? id,
     Expression<int>? billId,
@@ -4630,6 +4776,9 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
     Expression<int>? quantity,
     Expression<int>? costPiecePaise,
     Expression<int>? mrpPaise,
+    Expression<int>? prevCostPaise,
+    Expression<int>? costUnitPaise,
+    Expression<bool>? createdProduct,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4639,6 +4788,9 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
       if (quantity != null) 'quantity': quantity,
       if (costPiecePaise != null) 'cost_piece_paise': costPiecePaise,
       if (mrpPaise != null) 'mrp_paise': mrpPaise,
+      if (prevCostPaise != null) 'prev_cost_paise': prevCostPaise,
+      if (costUnitPaise != null) 'cost_unit_paise': costUnitPaise,
+      if (createdProduct != null) 'created_product': createdProduct,
     });
   }
 
@@ -4650,6 +4802,9 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
     Value<int>? quantity,
     Value<int>? costPiecePaise,
     Value<int?>? mrpPaise,
+    Value<int?>? prevCostPaise,
+    Value<int>? costUnitPaise,
+    Value<bool>? createdProduct,
   }) {
     return PurchaseItemsCompanion(
       id: id ?? this.id,
@@ -4659,6 +4814,9 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
       quantity: quantity ?? this.quantity,
       costPiecePaise: costPiecePaise ?? this.costPiecePaise,
       mrpPaise: mrpPaise ?? this.mrpPaise,
+      prevCostPaise: prevCostPaise ?? this.prevCostPaise,
+      costUnitPaise: costUnitPaise ?? this.costUnitPaise,
+      createdProduct: createdProduct ?? this.createdProduct,
     );
   }
 
@@ -4686,6 +4844,15 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
     if (mrpPaise.present) {
       map['mrp_paise'] = Variable<int>(mrpPaise.value);
     }
+    if (prevCostPaise.present) {
+      map['prev_cost_paise'] = Variable<int>(prevCostPaise.value);
+    }
+    if (costUnitPaise.present) {
+      map['cost_unit_paise'] = Variable<int>(costUnitPaise.value);
+    }
+    if (createdProduct.present) {
+      map['created_product'] = Variable<bool>(createdProduct.value);
+    }
     return map;
   }
 
@@ -4698,7 +4865,10 @@ class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
           ..write('productName: $productName, ')
           ..write('quantity: $quantity, ')
           ..write('costPiecePaise: $costPiecePaise, ')
-          ..write('mrpPaise: $mrpPaise')
+          ..write('mrpPaise: $mrpPaise, ')
+          ..write('prevCostPaise: $prevCostPaise, ')
+          ..write('costUnitPaise: $costUnitPaise, ')
+          ..write('createdProduct: $createdProduct')
           ..write(')'))
         .toString();
   }
@@ -7376,6 +7546,9 @@ typedef $$PurchaseItemsTableCreateCompanionBuilder =
       required int quantity,
       required int costPiecePaise,
       Value<int?> mrpPaise,
+      Value<int?> prevCostPaise,
+      required int costUnitPaise,
+      Value<bool> createdProduct,
     });
 typedef $$PurchaseItemsTableUpdateCompanionBuilder =
     PurchaseItemsCompanion Function({
@@ -7386,6 +7559,9 @@ typedef $$PurchaseItemsTableUpdateCompanionBuilder =
       Value<int> quantity,
       Value<int> costPiecePaise,
       Value<int?> mrpPaise,
+      Value<int?> prevCostPaise,
+      Value<int> costUnitPaise,
+      Value<bool> createdProduct,
     });
 
 final class $$PurchaseItemsTableReferences
@@ -7453,6 +7629,21 @@ class $$PurchaseItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get prevCostPaise => $composableBuilder(
+    column: $table.prevCostPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costUnitPaise => $composableBuilder(
+    column: $table.costUnitPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get createdProduct => $composableBuilder(
+    column: $table.createdProduct,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$PurchaseBillsTableFilterComposer get billId {
     final $$PurchaseBillsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -7516,6 +7707,21 @@ class $$PurchaseItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get prevCostPaise => $composableBuilder(
+    column: $table.prevCostPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costUnitPaise => $composableBuilder(
+    column: $table.costUnitPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get createdProduct => $composableBuilder(
+    column: $table.createdProduct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PurchaseBillsTableOrderingComposer get billId {
     final $$PurchaseBillsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7570,6 +7776,21 @@ class $$PurchaseItemsTableAnnotationComposer
 
   GeneratedColumn<int> get mrpPaise =>
       $composableBuilder(column: $table.mrpPaise, builder: (column) => column);
+
+  GeneratedColumn<int> get prevCostPaise => $composableBuilder(
+    column: $table.prevCostPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costUnitPaise => $composableBuilder(
+    column: $table.costUnitPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get createdProduct => $composableBuilder(
+    column: $table.createdProduct,
+    builder: (column) => column,
+  );
 
   $$PurchaseBillsTableAnnotationComposer get billId {
     final $$PurchaseBillsTableAnnotationComposer composer = $composerBuilder(
@@ -7630,6 +7851,9 @@ class $$PurchaseItemsTableTableManager
                 Value<int> quantity = const Value.absent(),
                 Value<int> costPiecePaise = const Value.absent(),
                 Value<int?> mrpPaise = const Value.absent(),
+                Value<int?> prevCostPaise = const Value.absent(),
+                Value<int> costUnitPaise = const Value.absent(),
+                Value<bool> createdProduct = const Value.absent(),
               }) => PurchaseItemsCompanion(
                 id: id,
                 billId: billId,
@@ -7638,6 +7862,9 @@ class $$PurchaseItemsTableTableManager
                 quantity: quantity,
                 costPiecePaise: costPiecePaise,
                 mrpPaise: mrpPaise,
+                prevCostPaise: prevCostPaise,
+                costUnitPaise: costUnitPaise,
+                createdProduct: createdProduct,
               ),
           createCompanionCallback:
               ({
@@ -7648,6 +7875,9 @@ class $$PurchaseItemsTableTableManager
                 required int quantity,
                 required int costPiecePaise,
                 Value<int?> mrpPaise = const Value.absent(),
+                Value<int?> prevCostPaise = const Value.absent(),
+                required int costUnitPaise,
+                Value<bool> createdProduct = const Value.absent(),
               }) => PurchaseItemsCompanion.insert(
                 id: id,
                 billId: billId,
@@ -7656,6 +7886,9 @@ class $$PurchaseItemsTableTableManager
                 quantity: quantity,
                 costPiecePaise: costPiecePaise,
                 mrpPaise: mrpPaise,
+                prevCostPaise: prevCostPaise,
+                costUnitPaise: costUnitPaise,
+                createdProduct: createdProduct,
               ),
           withReferenceMapper: (p0) => p0
               .map(

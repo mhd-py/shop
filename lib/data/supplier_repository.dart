@@ -21,6 +21,22 @@ class SupplierRepository {
         ..where((t) => t.gstin.equals(gstin)))
       .getSingleOrNull();
 
+  /// Id of the supplier with this GSTIN, creating it when new.
+  Future<int> ensure(String gstin, String name) async {
+    final e = await findByGstin(gstin);
+    final clean = name.trim();
+    if (e != null) {
+      if (e.name.isEmpty && clean.isNotEmpty) {
+        await (_db.update(_db.suppliers)..where((t) => t.id.equals(e.id)))
+            .write(SuppliersCompanion(name: Value(clean)));
+      }
+      return e.id;
+    }
+    return _db
+        .into(_db.suppliers)
+        .insert(SuppliersCompanion.insert(gstin: gstin, name: Value(clean)));
+  }
+
   Future<List<String>?> layoutFor(String gstin) async =>
       decodeLayout((await findByGstin(gstin))?.layout);
 
