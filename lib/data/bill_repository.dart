@@ -62,6 +62,8 @@ class BillRepository {
     int? receivedPaise,
     int? customerId,
     int discountPaise = 0,
+    int? cashPaise,
+    int? upiPaise,
     Future<void> Function()? debugBeforeCommit,
   }) =>
       _db.transaction(() async {
@@ -121,6 +123,8 @@ class BillRepository {
 
         int? received;
         int? change;
+        var splitCash = 0;
+        var splitUpi = 0;
         Customer? customer;
         switch (method) {
           case PaymentMethod.cash:
@@ -129,6 +133,17 @@ class BillRepository {
             }
             received = receivedPaise;
             change = receivedPaise - total;
+          case PaymentMethod.split:
+            final c = cashPaise ?? 0;
+            final u = upiPaise ?? 0;
+            if (c <= 0 || u <= 0) {
+              throw BillException('Enter both a cash and a UPI amount');
+            }
+            if (c + u != total) {
+              throw BillException('Cash and UPI must add up to the total');
+            }
+            splitCash = c;
+            splitUpi = u;
           case PaymentMethod.upi:
             break;
           case PaymentMethod.khata:
@@ -148,6 +163,8 @@ class BillRepository {
               discountPaise: Value(discountPaise),
               receivedPaise: Value(received),
               changePaise: Value(change),
+              cashPaise: Value(splitCash),
+              upiPaise: Value(splitUpi),
               customerId: Value(customer?.id),
               customerName: Value(customer?.name),
               createdAt: Value(now),

@@ -143,6 +143,8 @@ class ReportRepository {
           upi += a;
         case PaymentMethod.khata:
           khata += a;
+        case PaymentMethod.split:
+          break; // step 2
       }
     }
 

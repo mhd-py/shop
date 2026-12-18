@@ -1899,6 +1899,30 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, Bill> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cashPaiseMeta = const VerificationMeta(
+    'cashPaise',
+  );
+  @override
+  late final GeneratedColumn<int> cashPaise = GeneratedColumn<int>(
+    'cash_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _upiPaiseMeta = const VerificationMeta(
+    'upiPaise',
+  );
+  @override
+  late final GeneratedColumn<int> upiPaise = GeneratedColumn<int>(
+    'upi_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _customerIdMeta = const VerificationMeta(
     'customerId',
   );
@@ -1944,6 +1968,8 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, Bill> {
     cancelledAt,
     receivedPaise,
     changePaise,
+    cashPaise,
+    upiPaise,
     customerId,
     customerName,
     createdAt,
@@ -2024,6 +2050,18 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, Bill> {
         ),
       );
     }
+    if (data.containsKey('cash_paise')) {
+      context.handle(
+        _cashPaiseMeta,
+        cashPaise.isAcceptableOrUnknown(data['cash_paise']!, _cashPaiseMeta),
+      );
+    }
+    if (data.containsKey('upi_paise')) {
+      context.handle(
+        _upiPaiseMeta,
+        upiPaise.isAcceptableOrUnknown(data['upi_paise']!, _upiPaiseMeta),
+      );
+    }
     if (data.containsKey('customer_id')) {
       context.handle(
         _customerIdMeta,
@@ -2092,6 +2130,14 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, Bill> {
         DriftSqlType.int,
         data['${effectivePrefix}change_paise'],
       ),
+      cashPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_paise'],
+      )!,
+      upiPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upi_paise'],
+      )!,
       customerId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}customer_id'],
@@ -2141,6 +2187,10 @@ class Bill extends DataClass implements Insertable<Bill> {
   final int? receivedPaise;
   final int? changePaise;
 
+  /// Split only: cash + UPI = totalPaise. Both are 0 for other bills.
+  final int cashPaise;
+  final int upiPaise;
+
   /// Khata only. Plain ints (no foreign key) so bills survive customer deletion.
   final int? customerId;
   final String? customerName;
@@ -2155,6 +2205,8 @@ class Bill extends DataClass implements Insertable<Bill> {
     this.cancelledAt,
     this.receivedPaise,
     this.changePaise,
+    required this.cashPaise,
+    required this.upiPaise,
     this.customerId,
     this.customerName,
     required this.createdAt,
@@ -2181,6 +2233,8 @@ class Bill extends DataClass implements Insertable<Bill> {
     if (!nullToAbsent || changePaise != null) {
       map['change_paise'] = Variable<int>(changePaise);
     }
+    map['cash_paise'] = Variable<int>(cashPaise);
+    map['upi_paise'] = Variable<int>(upiPaise);
     if (!nullToAbsent || customerId != null) {
       map['customer_id'] = Variable<int>(customerId);
     }
@@ -2208,6 +2262,8 @@ class Bill extends DataClass implements Insertable<Bill> {
       changePaise: changePaise == null && nullToAbsent
           ? const Value.absent()
           : Value(changePaise),
+      cashPaise: Value(cashPaise),
+      upiPaise: Value(upiPaise),
       customerId: customerId == null && nullToAbsent
           ? const Value.absent()
           : Value(customerId),
@@ -2235,6 +2291,8 @@ class Bill extends DataClass implements Insertable<Bill> {
       cancelledAt: serializer.fromJson<DateTime?>(json['cancelledAt']),
       receivedPaise: serializer.fromJson<int?>(json['receivedPaise']),
       changePaise: serializer.fromJson<int?>(json['changePaise']),
+      cashPaise: serializer.fromJson<int>(json['cashPaise']),
+      upiPaise: serializer.fromJson<int>(json['upiPaise']),
       customerId: serializer.fromJson<int?>(json['customerId']),
       customerName: serializer.fromJson<String?>(json['customerName']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -2255,6 +2313,8 @@ class Bill extends DataClass implements Insertable<Bill> {
       'cancelledAt': serializer.toJson<DateTime?>(cancelledAt),
       'receivedPaise': serializer.toJson<int?>(receivedPaise),
       'changePaise': serializer.toJson<int?>(changePaise),
+      'cashPaise': serializer.toJson<int>(cashPaise),
+      'upiPaise': serializer.toJson<int>(upiPaise),
       'customerId': serializer.toJson<int?>(customerId),
       'customerName': serializer.toJson<String?>(customerName),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -2271,6 +2331,8 @@ class Bill extends DataClass implements Insertable<Bill> {
     Value<DateTime?> cancelledAt = const Value.absent(),
     Value<int?> receivedPaise = const Value.absent(),
     Value<int?> changePaise = const Value.absent(),
+    int? cashPaise,
+    int? upiPaise,
     Value<int?> customerId = const Value.absent(),
     Value<String?> customerName = const Value.absent(),
     DateTime? createdAt,
@@ -2286,6 +2348,8 @@ class Bill extends DataClass implements Insertable<Bill> {
         ? receivedPaise.value
         : this.receivedPaise,
     changePaise: changePaise.present ? changePaise.value : this.changePaise,
+    cashPaise: cashPaise ?? this.cashPaise,
+    upiPaise: upiPaise ?? this.upiPaise,
     customerId: customerId.present ? customerId.value : this.customerId,
     customerName: customerName.present ? customerName.value : this.customerName,
     createdAt: createdAt ?? this.createdAt,
@@ -2317,6 +2381,8 @@ class Bill extends DataClass implements Insertable<Bill> {
       changePaise: data.changePaise.present
           ? data.changePaise.value
           : this.changePaise,
+      cashPaise: data.cashPaise.present ? data.cashPaise.value : this.cashPaise,
+      upiPaise: data.upiPaise.present ? data.upiPaise.value : this.upiPaise,
       customerId: data.customerId.present
           ? data.customerId.value
           : this.customerId,
@@ -2339,6 +2405,8 @@ class Bill extends DataClass implements Insertable<Bill> {
           ..write('cancelledAt: $cancelledAt, ')
           ..write('receivedPaise: $receivedPaise, ')
           ..write('changePaise: $changePaise, ')
+          ..write('cashPaise: $cashPaise, ')
+          ..write('upiPaise: $upiPaise, ')
           ..write('customerId: $customerId, ')
           ..write('customerName: $customerName, ')
           ..write('createdAt: $createdAt')
@@ -2357,6 +2425,8 @@ class Bill extends DataClass implements Insertable<Bill> {
     cancelledAt,
     receivedPaise,
     changePaise,
+    cashPaise,
+    upiPaise,
     customerId,
     customerName,
     createdAt,
@@ -2374,6 +2444,8 @@ class Bill extends DataClass implements Insertable<Bill> {
           other.cancelledAt == this.cancelledAt &&
           other.receivedPaise == this.receivedPaise &&
           other.changePaise == this.changePaise &&
+          other.cashPaise == this.cashPaise &&
+          other.upiPaise == this.upiPaise &&
           other.customerId == this.customerId &&
           other.customerName == this.customerName &&
           other.createdAt == this.createdAt);
@@ -2389,6 +2461,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
   final Value<DateTime?> cancelledAt;
   final Value<int?> receivedPaise;
   final Value<int?> changePaise;
+  final Value<int> cashPaise;
+  final Value<int> upiPaise;
   final Value<int?> customerId;
   final Value<String?> customerName;
   final Value<DateTime> createdAt;
@@ -2402,6 +2476,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     this.cancelledAt = const Value.absent(),
     this.receivedPaise = const Value.absent(),
     this.changePaise = const Value.absent(),
+    this.cashPaise = const Value.absent(),
+    this.upiPaise = const Value.absent(),
     this.customerId = const Value.absent(),
     this.customerName = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2416,6 +2492,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     this.cancelledAt = const Value.absent(),
     this.receivedPaise = const Value.absent(),
     this.changePaise = const Value.absent(),
+    this.cashPaise = const Value.absent(),
+    this.upiPaise = const Value.absent(),
     this.customerId = const Value.absent(),
     this.customerName = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2432,6 +2510,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     Expression<DateTime>? cancelledAt,
     Expression<int>? receivedPaise,
     Expression<int>? changePaise,
+    Expression<int>? cashPaise,
+    Expression<int>? upiPaise,
     Expression<int>? customerId,
     Expression<String>? customerName,
     Expression<DateTime>? createdAt,
@@ -2446,6 +2526,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
       if (cancelledAt != null) 'cancelled_at': cancelledAt,
       if (receivedPaise != null) 'received_paise': receivedPaise,
       if (changePaise != null) 'change_paise': changePaise,
+      if (cashPaise != null) 'cash_paise': cashPaise,
+      if (upiPaise != null) 'upi_paise': upiPaise,
       if (customerId != null) 'customer_id': customerId,
       if (customerName != null) 'customer_name': customerName,
       if (createdAt != null) 'created_at': createdAt,
@@ -2462,6 +2544,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     Value<DateTime?>? cancelledAt,
     Value<int?>? receivedPaise,
     Value<int?>? changePaise,
+    Value<int>? cashPaise,
+    Value<int>? upiPaise,
     Value<int?>? customerId,
     Value<String?>? customerName,
     Value<DateTime>? createdAt,
@@ -2476,6 +2560,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
       cancelledAt: cancelledAt ?? this.cancelledAt,
       receivedPaise: receivedPaise ?? this.receivedPaise,
       changePaise: changePaise ?? this.changePaise,
+      cashPaise: cashPaise ?? this.cashPaise,
+      upiPaise: upiPaise ?? this.upiPaise,
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       createdAt: createdAt ?? this.createdAt,
@@ -2514,6 +2600,12 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     if (changePaise.present) {
       map['change_paise'] = Variable<int>(changePaise.value);
     }
+    if (cashPaise.present) {
+      map['cash_paise'] = Variable<int>(cashPaise.value);
+    }
+    if (upiPaise.present) {
+      map['upi_paise'] = Variable<int>(upiPaise.value);
+    }
     if (customerId.present) {
       map['customer_id'] = Variable<int>(customerId.value);
     }
@@ -2538,6 +2630,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
           ..write('cancelledAt: $cancelledAt, ')
           ..write('receivedPaise: $receivedPaise, ')
           ..write('changePaise: $changePaise, ')
+          ..write('cashPaise: $cashPaise, ')
+          ..write('upiPaise: $upiPaise, ')
           ..write('customerId: $customerId, ')
           ..write('customerName: $customerName, ')
           ..write('createdAt: $createdAt')
@@ -6058,6 +6152,8 @@ typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
   Value<DateTime?> cancelledAt,
   Value<int?> receivedPaise,
   Value<int?> changePaise,
+  Value<int> cashPaise,
+  Value<int> upiPaise,
   Value<int?> customerId,
   Value<String?> customerName,
   Value<DateTime> createdAt,
@@ -6072,6 +6168,8 @@ typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
   Value<DateTime?> cancelledAt,
   Value<int?> receivedPaise,
   Value<int?> changePaise,
+  Value<int> cashPaise,
+  Value<int> upiPaise,
   Value<int?> customerId,
   Value<String?> customerName,
   Value<DateTime> createdAt,
@@ -6151,6 +6249,16 @@ class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
 
   ColumnFilters<int> get changePaise => $composableBuilder(
     column: $table.changePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashPaise => $composableBuilder(
+    column: $table.cashPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get upiPaise => $composableBuilder(
+    column: $table.upiPaise,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6249,6 +6357,16 @@ class $$BillsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get cashPaise => $composableBuilder(
+    column: $table.cashPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get upiPaise => $composableBuilder(
+    column: $table.upiPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get customerId => $composableBuilder(
     column: $table.customerId,
     builder: (column) => ColumnOrderings(column),
@@ -6317,6 +6435,12 @@ class $$BillsTableAnnotationComposer
     column: $table.changePaise,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get cashPaise =>
+      $composableBuilder(column: $table.cashPaise, builder: (column) => column);
+
+  GeneratedColumn<int> get upiPaise =>
+      $composableBuilder(column: $table.upiPaise, builder: (column) => column);
 
   GeneratedColumn<int> get customerId => $composableBuilder(
     column: $table.customerId,
@@ -6394,6 +6518,8 @@ class $$BillsTableTableManager
                 Value<DateTime?> cancelledAt = const Value.absent(),
                 Value<int?> receivedPaise = const Value.absent(),
                 Value<int?> changePaise = const Value.absent(),
+                Value<int> cashPaise = const Value.absent(),
+                Value<int> upiPaise = const Value.absent(),
                 Value<int?> customerId = const Value.absent(),
                 Value<String?> customerName = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -6407,6 +6533,8 @@ class $$BillsTableTableManager
                 cancelledAt: cancelledAt,
                 receivedPaise: receivedPaise,
                 changePaise: changePaise,
+                cashPaise: cashPaise,
+                upiPaise: upiPaise,
                 customerId: customerId,
                 customerName: customerName,
                 createdAt: createdAt,
@@ -6422,6 +6550,8 @@ class $$BillsTableTableManager
                 Value<DateTime?> cancelledAt = const Value.absent(),
                 Value<int?> receivedPaise = const Value.absent(),
                 Value<int?> changePaise = const Value.absent(),
+                Value<int> cashPaise = const Value.absent(),
+                Value<int> upiPaise = const Value.absent(),
                 Value<int?> customerId = const Value.absent(),
                 Value<String?> customerName = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -6435,6 +6565,8 @@ class $$BillsTableTableManager
                 cancelledAt: cancelledAt,
                 receivedPaise: receivedPaise,
                 changePaise: changePaise,
+                cashPaise: cashPaise,
+                upiPaise: upiPaise,
                 customerId: customerId,
                 customerName: customerName,
                 createdAt: createdAt,

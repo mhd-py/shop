@@ -14,6 +14,7 @@ String paymentLabel(PaymentMethod m) => switch (m) {
       PaymentMethod.cash => 'Cash',
       PaymentMethod.upi => 'UPI',
       PaymentMethod.khata => 'Khata',
+      PaymentMethod.split => 'Split',
     };
 
 /// Plain-text receipt for sharing.

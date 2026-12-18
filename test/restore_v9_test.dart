@@ -26,6 +26,8 @@ void main() {
       await old.customStatement('DROP TABLE purchase_items');
       await old.customStatement('DROP TABLE purchase_bills');
       await old.customStatement('DROP TABLE suppliers');
+      await old.customStatement('ALTER TABLE bills DROP COLUMN cash_paise');
+      await old.customStatement('ALTER TABLE bills DROP COLUMN upi_paise');
       await old.customStatement('PRAGMA user_version = 9');
       await old.close();
 
@@ -39,7 +41,7 @@ void main() {
       expect(products.single.stock, 7);
 
       final v = await r.db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.read<int>('user_version'), 10);
+      expect(v.read<int>('user_version'), 11);
 
       final repo = SupplierRepository(r.db);
       await repo.saveLayout(

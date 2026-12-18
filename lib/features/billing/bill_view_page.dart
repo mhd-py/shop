@@ -97,6 +97,8 @@ class BillViewPage extends StatelessWidget {
           ..add(_row(context, 'Received', formatRupees(b.receivedPaise ?? 0)))
           ..add(_row(context, 'Change returned',
               formatRupees(b.changePaise ?? 0)));
+      case PaymentMethod.split:
+        break; // step 3
       case PaymentMethod.upi:
         rows.add(_row(context, 'Paid by', 'UPI'));
       case PaymentMethod.khata:

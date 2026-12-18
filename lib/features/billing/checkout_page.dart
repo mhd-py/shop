@@ -61,6 +61,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
     switch (_method) {
       case PaymentMethod.cash:
         return _receivedPaise >= _total;
+      case PaymentMethod.split:
+        return false;
       case PaymentMethod.upi:
         return true;
       case PaymentMethod.khata:
@@ -73,6 +75,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
     switch (_method) {
       case PaymentMethod.cash:
         return 'Confirm payment';
+      case PaymentMethod.split:
+        return 'Confirm';
       case PaymentMethod.upi:
         return 'Payment received';
       case PaymentMethod.khata:
@@ -192,6 +196,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ..add(_row('Received', formatRupees(b.receivedPaise ?? 0)))
           ..add(_row('Change to return', formatRupees(b.changePaise ?? 0),
               big: true));
+      case PaymentMethod.split:
+        break;
       case PaymentMethod.upi:
         rows.add(_row('Paid by', 'UPI', big: true));
       case PaymentMethod.khata:
@@ -377,6 +383,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           PaymentMethod.cash => _cashSection(),
           PaymentMethod.upi => _upiSection(),
           PaymentMethod.khata => _khataSection(),
+          PaymentMethod.split => const SizedBox.shrink(),
         },
         if (_error != null)
           Padding(

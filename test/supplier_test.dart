@@ -75,6 +75,8 @@ void main() {
       await db.customStatement('DROP TABLE purchase_items');
       await db.customStatement('DROP TABLE purchase_bills');
       await db.customStatement('DROP TABLE suppliers');
+      await db.customStatement('ALTER TABLE bills DROP COLUMN cash_paise');
+      await db.customStatement('ALTER TABLE bills DROP COLUMN upi_paise');
       await db.customStatement('PRAGMA user_version = 9');
       await db.close();
 
