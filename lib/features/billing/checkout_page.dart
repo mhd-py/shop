@@ -9,6 +9,7 @@ import '../../data/tables/bill_items.dart';
 import '../../data/tables/bills.dart';
 import 'cart.dart';
 import 'payment_panels.dart';
+import 'split_checkout_page.dart';
 
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({
@@ -322,6 +323,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
+  Future<void> _openSplit() async {
+    final done = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SplitCheckoutPage(
+          bills: widget.bills,
+          cart: widget.cart,
+          settings: widget.settings,
+        ),
+      ),
+    );
+    if (done == true && mounted) Navigator.pop(context, true);
+  }
+
   Widget _payView() {
     final theme = Theme.of(context);
     return ListView(
@@ -398,6 +413,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(_confirmLabel),
           ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _openSplit,
+          icon: const Icon(Icons.call_split),
+          label: const Text('Split payment (cash + UPI)'),
         ),
       ],
     );
