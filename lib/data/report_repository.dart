@@ -144,7 +144,10 @@ class ReportRepository {
         case PaymentMethod.khata:
           khata += a;
         case PaymentMethod.split:
-          break; // step 2
+          final c =
+              (a * b.cashPaise * 2 + b.totalPaise) ~/ (b.totalPaise * 2);
+          cash += c;
+          upi += a - c;
       }
     }
 

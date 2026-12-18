@@ -321,7 +321,7 @@ class BillRepository {
       [
         'Bill No', 'Date', 'Time', 'Payment', 'Customer', 'Item', 'Unit',
         'Quantity', 'Unit Price', 'Line Total', 'Bill Total', 'Discount',
-        'Received', 'Change', 'Status',
+        'Received', 'Change', 'Status', 'Cash Part', 'UPI Part',
       ],
     ];
     for (final b in bills) {
@@ -353,6 +353,12 @@ class BillRepository {
                   : b.returnedPaise > 0
                       ? 'Part returned'
                       : 'Completed')
+              : '',
+          first && b.paymentMethod == PaymentMethod.split
+              ? paiseToPlain(b.cashPaise)
+              : '',
+          first && b.paymentMethod == PaymentMethod.split
+              ? paiseToPlain(b.upiPaise)
               : '',
         ]);
       }
