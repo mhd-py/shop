@@ -7,10 +7,12 @@ import '../../data/bill_repository.dart';
 import '../../data/ledger_repository.dart';
 import '../../data/overdue_repository.dart';
 import '../../data/settings_repository.dart';
+import '../../data/statement_repository.dart';
 import '../../data/tables/ledger_entries.dart';
 import '../billing/bill_view_page.dart';
 import 'remind_sheet.dart';
 import 'settle_page.dart';
+import 'statement_sheet.dart';
 
 class _AmountResult {
   const _AmountResult(this.paise, this.note);
@@ -106,6 +108,14 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
         overdue: widget.overdue,
       );
 
+  Future<void> _statement(Customer c) => showStatementSheet(
+        context,
+        customer: c,
+        statements: StatementRepository(widget.settings.database),
+        settings: widget.settings,
+        overdue: widget.overdue,
+      );
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<Customer?>(
@@ -124,6 +134,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                       onPayment: () => _receivePayment(c),
                       onSettle: () => _settle(c),
                       onRemind: () => _remind(c),
+                      onStatement: () => _statement(c),
                     ),
                     const Padding(
                       padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -182,12 +193,14 @@ class _Header extends StatelessWidget {
     required this.onPayment,
     required this.onSettle,
     required this.onRemind,
+    required this.onStatement,
   });
   final Customer customer;
   final VoidCallback onCredit;
   final VoidCallback onPayment;
   final VoidCallback onSettle;
   final VoidCallback onRemind;
+  final VoidCallback onStatement;
 
   @override
   Widget build(BuildContext context) {
@@ -239,6 +252,12 @@ class _Header extends StatelessWidget {
                     onPressed: onRemind,
                     icon: const Icon(Icons.chat_outlined),
                     label: const Text('Send reminder'),
+                  ),
+                if (owes)
+                  OutlinedButton.icon(
+                    onPressed: onStatement,
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Statement PDF'),
                   ),
               ],
             ),
