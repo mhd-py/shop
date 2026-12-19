@@ -158,10 +158,10 @@ Future<Uint8List> buildStatementPdf(
           columnWidths: const {
             0: pw.FixedColumnWidth(24),
             1: pw.FlexColumnWidth(3),
-            2: pw.FixedColumnWidth(62),
-            3: pw.FixedColumnWidth(44),
-            4: pw.FixedColumnWidth(70),
-            5: pw.FixedColumnWidth(70),
+            2: pw.FixedColumnWidth(76),
+            3: pw.FixedColumnWidth(42),
+            4: pw.FixedColumnWidth(78),
+            5: pw.FixedColumnWidth(78),
           },
           children: [
             pw.TableRow(
