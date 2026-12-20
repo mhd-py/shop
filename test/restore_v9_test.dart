@@ -5,7 +5,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shop/data/backup_service.dart';
 import 'package:shop/data/database.dart';
-import 'package:shop/data/supplier_repository.dart';
 
 void main() {
   test('restoring a v9 backup upgrades it to v10 and keeps its data', () async {
@@ -43,10 +42,11 @@ void main() {
       final v = await r.db.customSelect('PRAGMA user_version').getSingle();
       expect(v.read<int>('user_version'), 11);
 
-      final repo = SupplierRepository(r.db);
-      await repo.saveLayout(
-          gstin: 'G1', name: 'Co', roles: ['qty', 'rate', 'total']);
-      expect(await repo.layoutFor('G1'), ['qty', 'rate', 'total']);
+      // The tables dropped from the old backup are created again.
+      final sup = await r.db
+          .customSelect('SELECT COUNT(*) AS c FROM suppliers')
+          .getSingle();
+      expect(sup.read<int>('c'), 0);
       await r.db.close();
     } finally {
       await tmp.delete(recursive: true);

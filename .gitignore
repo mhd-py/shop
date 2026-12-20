@@ -10,3 +10,7 @@ build/
 android/key.properties
 *.jks
 *.keystore
+
+# bill photos and probe output are private
+test/fixtures/photos/
+tools/out/
