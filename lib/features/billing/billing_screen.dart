@@ -45,12 +45,11 @@ class _BillingScreenState extends State<BillingScreen> {
   }
 
   Future<void> _openPicker() => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              ProductPickerPage(repo: widget.products, cart: _cart),
-        ),
-      );
+    context,
+    MaterialPageRoute(
+      builder: (_) => ProductPickerPage(repo: widget.products, cart: _cart),
+    ),
+  );
 
   Future<void> _checkout() async {
     final bill = _open.current;
@@ -80,11 +79,13 @@ class _BillingScreenState extends State<BillingScreen> {
         content: const Text('All its items will be removed.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Keep')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove')),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
         ],
       ),
     );
@@ -108,8 +109,10 @@ class _BillingScreenState extends State<BillingScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(item.product.name,
-                      style: theme.textTheme.titleMedium),
+                  child: Text(
+                    item.product.name,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Remove',
@@ -121,19 +124,24 @@ class _BillingScreenState extends State<BillingScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text('$unitName  ·  ${formatRupees(item.unitPrice)}',
-                      style: theme.textTheme.bodySmall),
+                  child: Text(
+                    '$unitName  ·  ${formatRupees(item.unitPrice)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
-                  onPressed:
-                      item.quantity > 1 ? () => _cart.decrease(item) : null,
+                  onPressed: item.quantity > 1
+                      ? () => _cart.decrease(item)
+                      : null,
                 ),
                 SizedBox(
                   width: 28,
-                  child: Text('${item.quantity}',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium),
+                  child: Text(
+                    '${item.quantity}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline),
@@ -141,10 +149,13 @@ class _BillingScreenState extends State<BillingScreen> {
                 ),
                 SizedBox(
                   width: 80,
-                  child: Text(formatRupees(item.lineTotal),
-                      textAlign: TextAlign.right,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    formatRupees(item.lineTotal),
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
               ],
@@ -186,8 +197,11 @@ class _BillingScreenState extends State<BillingScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.shopping_cart_outlined,
-              size: 64, color: theme.colorScheme.primary),
+          Icon(
+            Icons.shopping_cart_outlined,
+            size: 64,
+            color: theme.colorScheme.primary,
+          ),
           const SizedBox(height: 12),
           Text('Cart is empty', style: theme.textTheme.titleLarge),
           const SizedBox(height: 16),
@@ -215,19 +229,21 @@ class _BillingScreenState extends State<BillingScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Total', style: theme.textTheme.bodySmall),
-                Text(formatRupees(_cart.total),
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  formatRupees(_cart.total),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             const Spacer(),
             OutlinedButton(
-                onPressed: _openPicker, child: const Text('Add more')),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: _checkout,
-              child: const Text('Checkout'),
+              onPressed: _openPicker,
+              child: const Text('Add more'),
             ),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: _checkout, child: const Text('Checkout')),
           ],
         ),
       ),
@@ -237,46 +253,50 @@ class _BillingScreenState extends State<BillingScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_open, _cart]),
-      builder: (context, _) {
-        final items = _cart.items;
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Billing'),
-            actions: [
-              if (items.isNotEmpty || _open.bills.length > 1)
-                IconButton(
-                  tooltip: 'Cancel bill',
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                  onPressed: _confirmClear,
-                ),
-            ],
-          ),
-          bottomNavigationBar: items.isEmpty ? null : _bottomBar(),
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                children: [
-                  _billRow(),
-                  Expanded(
-                    child: items.isEmpty
-                        ? _emptyState()
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: items.length,
-                            separatorBuilder: (context, index) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, index) =>
-                                _line(items[index]),
-                          ),
+      listenable: _open,
+      // Built again on every switch, so it follows the selected cart.
+      builder: (context, _) => ListenableBuilder(
+        listenable: _cart,
+        builder: (context, _) {
+          final items = _cart.items;
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('Billing'),
+              actions: [
+                if (items.isNotEmpty || _open.bills.length > 1)
+                  IconButton(
+                    tooltip: 'Cancel bill',
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    onPressed: _confirmClear,
                   ),
-                ],
+              ],
+            ),
+            bottomNavigationBar: items.isEmpty ? null : _bottomBar(),
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  children: [
+                    _billRow(),
+                    Expanded(
+                      child: items.isEmpty
+                          ? _emptyState()
+                          : ListView.separated(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: items.length,
+                              separatorBuilder: (context, index) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, index) =>
+                                  _line(items[index]),
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
