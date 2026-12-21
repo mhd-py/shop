@@ -9,9 +9,10 @@ import '../../data/settings_repository.dart';
 enum _Period { today, yesterday, week, month, custom }
 
 class _Data {
-  _Data(this.summary, this.khata, this.byQty, this.byProfit, this.low,
+  _Data(this.summary, this.previous, this.khata, this.byQty, this.byProfit, this.low,
       this.threshold, this.stockValue, this.daily);
   final SalesSummary summary;
+  final SalesSummary previous;
   final KhataSummary khata;
   final List<TopItem> byQty;
   final List<TopItem> byProfit;
@@ -77,12 +78,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
+  DateRange _previousRange() => _period == _Period.month
+      ? DateRange.lastMonthSoFar(DateTime.now())
+      : _range().previous();
+
   Future<_Data> _load() async {
     final r = _range();
     final rep = widget.reports;
     final threshold = await widget.settings.watchLowStockThreshold().first;
     return _Data(
       await rep.summary(r),
+      await rep.summary(_previousRange()),
       await rep.khata(r),
       await rep.topByQuantity(r),
       await rep.topByProfit(r),
@@ -125,8 +131,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   String _d(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
-  String _rangeText() {
-    final r = _range();
+  String _rangeText([DateRange? range]) {
+    final r = range ?? _range();
     final last = r.end.subtract(const Duration(days: 1));
     final a = _d(r.start);
     final b = _d(last);
@@ -208,6 +214,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Expanded(child: _stat(context, 'Average', formatRupees(s.averagePaise))),
           ],
         ),
+        _section(context, 'Compared with ${_rangeText(_previousRange())}', [
+          _change('Sales', s.totalPaise, d.previous.totalPaise, formatRupees),
+          _change('Bills', s.billCount, d.previous.billCount, (v) => '$v'),
+          if (s.profitPaise != null && d.previous.profitPaise != null)
+            _change('Profit', s.profitPaise!, d.previous.profitPaise!,
+                formatRupees),
+        ]),
         _section(context, 'Money received', [
           _row('Cash', formatRupees(s.cashPaise + d.khata.collectedCashPaise),
               bold: true),
@@ -216,7 +229,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           if (d.khata.collectedOtherPaise > 0)
             _row('Khata, method not saved',
                 formatRupees(d.khata.collectedOtherPaise)),
-          _note(context, 'Sales plus Khata repayments.'),
+          _note(context,
+              'Sales plus Khata repayments. Returns count on the bill date.'),
         ]),
         _section(context, 'Sales by payment', [
           _row('Cash', formatRupees(s.cashPaise)),
@@ -258,6 +272,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ]),
       ],
     );
+  }
+
+  Widget _change(
+      String label, int now, int before, String Function(int) format) {
+    final diff = now - before;
+    var text = 'Same';
+    if (diff != 0) {
+      text = '${diff > 0 ? '▲' : '▼'} ${format(diff.abs())}';
+      if (before > 0) text += ' (${(diff.abs() * 100 / before).round()}%)';
+    }
+    return _row('$label (was ${format(before)})', text);
   }
 
   String _qty(TopItem i) {

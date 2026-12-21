@@ -32,6 +32,21 @@ class DateRange {
   factory DateRange.thisMonth(DateTime now) => DateRange(
       DateTime(now.year, now.month, 1), DateTime(now.year, now.month + 1, 1));
 
+  /// The same number of days, just before this range.
+  DateRange previous() {
+    final days = (end.difference(start).inHours / 24).round();
+    return DateRange(
+        DateTime(start.year, start.month, start.day - days), start);
+  }
+
+  /// Last month, from the 1st up to today's day number (or its last day).
+  factory DateRange.lastMonthSoFar(DateTime now) {
+    final last = DateTime(now.year, now.month, 0).day;
+    final day = now.day < last ? now.day : last;
+    return DateRange(DateTime(now.year, now.month - 1, 1),
+        DateTime(now.year, now.month - 1, day + 1));
+  }
+
   /// Both days included.
   factory DateRange.days(DateTime from, DateTime to) {
     final a = _day(from);

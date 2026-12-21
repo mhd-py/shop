@@ -122,6 +122,18 @@ void main() {
     expect(k.collectedOtherPaise, 100);
   });
 
+  test('previous period ranges', () {
+    final week = DateRange.last7Days(today).previous();
+    expect(week.start, DateTime(2026, 11, 10));
+    expect(week.end, DateTime(2026, 11, 17));
+    final month = DateRange.lastMonthSoFar(today);
+    expect(month.start, DateTime(2026, 10, 1));
+    expect(month.end, DateTime(2026, 10, 24));
+    // 31 March: February has only 28 days.
+    final short = DateRange.lastMonthSoFar(DateTime(2027, 3, 31));
+    expect(short.end, DateTime(2027, 3, 1));
+  });
+
   test('top items by quantity and profit', () async {
     await sell(today, PaymentMethod.cash, [
       CartLine(productId, SaleUnit.piece, 3),
