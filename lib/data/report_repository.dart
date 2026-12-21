@@ -142,7 +142,15 @@ class ReportRepository {
         case PaymentMethod.upi:
           upi += a;
         case PaymentMethod.khata:
-          khata += a;
+          // Returns come off the Khata part first.
+          final paid = b.cashPaise + b.upiPaise;
+          final kept = paid < a ? paid : a;
+          if (b.cashPaise > 0) {
+            cash += kept;
+          } else {
+            upi += kept;
+          }
+          khata += a - kept;
         case PaymentMethod.split:
           final c =
               (a * b.cashPaise * 2 + b.totalPaise) ~/ (b.totalPaise * 2);

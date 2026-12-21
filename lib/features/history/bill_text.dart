@@ -47,5 +47,12 @@ String billText(Bill b, List<BillItem> items, {String shopName = ''}) {
     o.write(' (${b.customerName})');
   }
   o.writeln();
+  if (b.paymentMethod == PaymentMethod.khata &&
+      b.cashPaise + b.upiPaise > 0) {
+    final how = b.cashPaise > 0 ? 'Cash' : 'UPI';
+    o.writeln('Paid now ($how): ${formatRupees(b.cashPaise + b.upiPaise)}');
+    o.writeln('Added to Khata: '
+        '${formatRupees(b.totalPaise - b.cashPaise - b.upiPaise)}');
+  }
   return o.toString();
 }

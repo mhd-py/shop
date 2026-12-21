@@ -107,7 +107,14 @@ class BillViewPage extends StatelessWidget {
       case PaymentMethod.khata:
         rows
           ..add(_row(context, 'Customer', b.customerName ?? ''))
-          ..add(_row(context, 'Added to Khata', formatRupees(b.totalPaise)));
+          ..addAll([
+            if (b.cashPaise > 0)
+              _row(context, 'Paid now (Cash)', formatRupees(b.cashPaise)),
+            if (b.upiPaise > 0)
+              _row(context, 'Paid now (UPI)', formatRupees(b.upiPaise)),
+          ])
+          ..add(_row(context, 'Added to Khata',
+              formatRupees(b.totalPaise - b.cashPaise - b.upiPaise)));
     }
     return ListView(children: [
       Center(

@@ -152,6 +152,16 @@ class BillRepository {
                   ..where((t) => t.id.equals(customerId)))
                 .getSingleOrNull();
             if (customer == null) throw BillException('Customer not found');
+            final c = cashPaise ?? 0;
+            final u = upiPaise ?? 0;
+            if (c < 0 || u < 0 || (c > 0 && u > 0)) {
+              throw BillException('Enter one paid amount, cash or UPI');
+            }
+            if (c + u >= total) {
+              throw BillException('Paid now must be less than the total');
+            }
+            splitCash = c;
+            splitUpi = u;
         }
 
         final now = _clock();
@@ -190,7 +200,7 @@ class BillRepository {
         }
 
         if (customer != null) {
-          await _ledger.addCredit(customer.id, total,
+          await _ledger.addCredit(customer.id, total - splitCash - splitUpi,
               note: 'Bill $number', billId: billId);
         }
 
@@ -354,10 +364,10 @@ class BillRepository {
                       ? 'Part returned'
                       : 'Completed')
               : '',
-          first && b.paymentMethod == PaymentMethod.split
+          first && b.cashPaise + b.upiPaise > 0
               ? paiseToPlain(b.cashPaise)
               : '',
-          first && b.paymentMethod == PaymentMethod.split
+          first && b.cashPaise + b.upiPaise > 0
               ? paiseToPlain(b.upiPaise)
               : '',
         ]);
