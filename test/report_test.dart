@@ -134,6 +134,24 @@ void main() {
     expect(short.end, DateTime(2027, 3, 1));
   });
 
+  test('reorder list: selling out first, then low stock without sales',
+      () async {
+    await db.into(db.products).insert(ProductsCompanion.insert(
+          name: 'Soap',
+          nameKey: 'soap',
+          costPaise: 2000,
+          sellPiecePaise: 3000,
+          stock: const Value(2),
+        ));
+    await sell(today, PaymentMethod.cash,
+        [CartLine(productId, SaleUnit.pack, 9)]); // 90 sold, 10 left
+    final list = await reports.reorderList(today, 5);
+    expect(list.map((e) => e.product.name), ['Biscuit', 'Soap']);
+    expect(list.first.soldPieces, 90);
+    expect(list.first.daysLeft, 0);
+    expect(list.last.daysLeft, isNull);
+  });
+
   test('top items by quantity and profit', () async {
     await sell(today, PaymentMethod.cash, [
       CartLine(productId, SaleUnit.piece, 3),

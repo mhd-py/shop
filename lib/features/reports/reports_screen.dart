@@ -1,23 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
-import '../../data/database.dart';
-import '../../data/product_extensions.dart';
 import '../../data/report_repository.dart';
 import '../../data/settings_repository.dart';
+import 'reorder_page.dart';
 
 enum _Period { today, yesterday, week, month, custom }
 
 class _Data {
-  _Data(this.summary, this.previous, this.khata, this.byQty, this.byProfit, this.low,
-      this.threshold, this.stockValue, this.daily);
+  _Data(this.summary, this.previous, this.khata, this.byQty, this.byProfit,
+      this.stockValue, this.daily);
   final SalesSummary summary;
   final SalesSummary previous;
   final KhataSummary khata;
   final List<TopItem> byQty;
   final List<TopItem> byProfit;
-  final List<Product> low;
-  final int threshold;
   final int stockValue;
   final List<DailySales> daily;
 }
@@ -85,15 +82,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Future<_Data> _load() async {
     final r = _range();
     final rep = widget.reports;
-    final threshold = await widget.settings.watchLowStockThreshold().first;
     return _Data(
       await rep.summary(r),
       await rep.summary(_previousRange()),
       await rep.khata(r),
       await rep.topByQuantity(r),
       await rep.topByProfit(r),
-      await rep.lowStock(threshold),
-      threshold,
       await rep.stockValueAtCost(),
       await rep.dailySales(r),
     );
@@ -214,6 +208,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Expanded(child: _stat(context, 'Average', formatRupees(s.averagePaise))),
           ],
         ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.shopping_cart_outlined),
+            title: const Text('Reorder list'),
+            subtitle: const Text('Low stock and items running out'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ReorderPage(
+                  reports: widget.reports, settings: widget.settings),
+            )),
+          ),
+        ),
         _section(context, 'Compared with ${_rangeText(_previousRange())}', [
           _change('Sales', s.totalPaise, d.previous.totalPaise, formatRupees),
           _change('Bills', s.billCount, d.previous.billCount, (v) => '$v'),
@@ -262,10 +269,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _section(context, 'Top items by profit', [
           if (d.byProfit.isEmpty) _note(context, 'No profit data in this period.'),
           for (final i in d.byProfit) _row(i.name, formatRupees(i.profitPaise!)),
-        ]),
-        _section(context, 'Low stock (${d.threshold} or fewer)', [
-          if (d.low.isEmpty) _note(context, 'All items are well stocked.'),
-          for (final p in d.low) _row(p.name, p.stockText),
         ]),
         _section(context, 'Stock', [
           _row('Stock value at cost', formatRupees(d.stockValue), bold: true),

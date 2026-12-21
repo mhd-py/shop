@@ -124,6 +124,18 @@ class DailySales {
   final int totalPaise;
 }
 
+class ReorderItem {
+  const ReorderItem(this.product, this.soldPieces, this.days, this.daysLeft);
+  final Product product;
+  final int soldPieces;
+
+  /// Number of days the sales were counted over.
+  final int days;
+
+  /// Null when nothing was sold in those days.
+  final int? daysLeft;
+}
+
 class ReportRepository {
   ReportRepository(this._db);
   final AppDatabase _db;
@@ -305,6 +317,51 @@ class ReportRepository {
         ..where((t) => t.stock.isSmallerOrEqualValue(threshold))
         ..orderBy([(t) => OrderingTerm.asc(t.stock)]))
       .get();
+
+  /// Products that sell out within 7 days at the recent rate, or are at or
+  /// below [threshold]. The rate uses the last 30 days, or fewer if the first
+  /// bill is newer than that.
+  Future<List<ReorderItem>> reorderList(DateTime now, int threshold) async {
+    final today = DateTime(now.year, now.month, now.day);
+    final end = DateTime(now.year, now.month, now.day + 1);
+    var start = DateTime(now.year, now.month, now.day - 29);
+    final first = await (_db.select(_db.bills)
+          ..where((t) => t.cancelledAt.isNull())
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+          ..limit(1))
+        .getSingleOrNull();
+    if (first != null && first.createdAt.isAfter(start)) {
+      final f = first.createdAt;
+      start = DateTime(f.year, f.month, f.day);
+    }
+    var days = (today.difference(start).inHours / 24).round() + 1;
+    if (days < 1) days = 1;
+
+    final products = await _db.select(_db.products).get();
+    final sizes = {for (final p in products) p.id: p.packSize};
+    final sold = <int, int>{};
+    for (final i in await _items(DateRange(start, end))) {
+      final id = i.productId;
+      if (id == null) continue;
+      final size = i.unit == SaleUnit.pack ? sizes[id] ?? 1 : 1;
+      sold[id] = (sold[id] ?? 0) + (i.quantity - i.returnedQty) * size;
+    }
+
+    final out = <ReorderItem>[];
+    for (final p in products) {
+      final n = sold[p.id] ?? 0;
+      final left = n > 0 ? p.stock * days ~/ n : null;
+      if ((left != null && left < 7) || p.stock <= threshold) {
+        out.add(ReorderItem(p, n, days, left));
+      }
+    }
+    // Soonest first; items without recent sales go last.
+    out.sort((a, b) {
+      final c = (a.daysLeft ?? 100000).compareTo(b.daysLeft ?? 100000);
+      return c != 0 ? c : a.product.stock.compareTo(b.product.stock);
+    });
+    return out;
+  }
 
   /// Stock valued at cost price (per piece).
   Future<int> stockValueAtCost() async {
