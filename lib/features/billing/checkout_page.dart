@@ -31,6 +31,14 @@ class CheckoutPage extends StatefulWidget {
 class _CheckoutPageState extends State<CheckoutPage> {
   final _received = TextEditingController();
   final _search = TextEditingController();
+  final _paidCtl = TextEditingController();
+  bool _paidByUpi = false;
+  int? get _paid =>
+      _paidCtl.text.trim().isEmpty ? 0 : parseRupees(_paidCtl.text);
+  bool get _paidOk {
+    final p = _paid;
+    return p != null && p >= 0 && p < _total;
+  }
   late final int _subtotal = widget.cart.total;
   final _discountCtl = TextEditingController();
   int get _discountPaise => _method == PaymentMethod.cash
@@ -52,6 +60,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _received.dispose();
     _discountCtl.dispose();
     _search.dispose();
+    _paidCtl.dispose();
     super.dispose();
   }
 
@@ -67,7 +76,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       case PaymentMethod.upi:
         return true;
       case PaymentMethod.khata:
-        return _customerId != null;
+        return _customerId != null && _paidOk;
     }
   }
 
@@ -97,6 +106,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
         discountPaise: _discountOk ? _discountPaise : 0,
         receivedPaise: _method == PaymentMethod.cash ? _receivedPaise : null,
         customerId: _method == PaymentMethod.khata ? _customerId : null,
+        cashPaise:
+            _method == PaymentMethod.khata && !_paidByUpi ? _paid : null,
+        upiPaise: _method == PaymentMethod.khata && _paidByUpi ? _paid : null,
       );
       widget.cart.clear();
       if (mounted) {
@@ -204,7 +216,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
       case PaymentMethod.khata:
         rows
           ..add(_row('Customer', b.customerName ?? ''))
-          ..add(_row('Added to Khata', formatRupees(b.totalPaise), big: true));
+          ..addAll([
+            if (b.cashPaise > 0)
+              _row('Paid now (Cash)', formatRupees(b.cashPaise)),
+            if (b.upiPaise > 0)
+              _row('Paid now (UPI)', formatRupees(b.upiPaise)),
+          ])
+          ..add(_row('Added to Khata',
+              formatRupees(b.totalPaise - b.cashPaise - b.upiPaise),
+              big: true));
     }
     return ListView(
       children: [
@@ -323,6 +343,46 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
+  Widget _partPaidSection() {
+    final paid = _paidOk ? _paid! : 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        TextField(
+          controller: _paidCtl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: 'Paid now (optional)',
+            prefixText: '₹ ',
+            border: const OutlineInputBorder(),
+            errorText: _paidOk
+                ? null
+                : 'Enter an amount less than ${formatRupees(_total)}',
+          ),
+        ),
+        if (paid > 0) ...[
+          const SizedBox(height: 12),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Cash')),
+              ButtonSegment(value: true, label: Text('UPI')),
+            ],
+            selected: {_paidByUpi},
+            onSelectionChanged: (s) => setState(() => _paidByUpi = s.first),
+          ),
+          if (_paidByUpi) ...[
+            const SizedBox(height: 12),
+            UpiPanel(settings: widget.settings, totalPaise: paid),
+          ],
+        ],
+        const SizedBox(height: 12),
+        if (_paidOk) _row('Goes to Khata', formatRupees(_total - paid), big: true),
+      ],
+    );
+  }
+
   Future<void> _openSplit() async {
     final done = await Navigator.push<bool>(
       context,
@@ -397,7 +457,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         switch (_method) {
           PaymentMethod.cash => _cashSection(),
           PaymentMethod.upi => _upiSection(),
-          PaymentMethod.khata => _khataSection(),
+          PaymentMethod.khata =>
+            Column(children: [_khataSection(), _partPaidSection()]),
           PaymentMethod.split => const SizedBox.shrink(),
         },
         if (_error != null)
@@ -414,12 +475,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
             child: Text(_confirmLabel),
           ),
         ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _openSplit,
-          icon: const Icon(Icons.call_split),
-          label: const Text('Split payment (cash + UPI)'),
-        ),
+        if (_method != PaymentMethod.khata) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _openSplit,
+            icon: const Icon(Icons.call_split),
+            label: const Text('Split payment (cash + UPI)'),
+          ),
+        ],
       ],
     );
   }
