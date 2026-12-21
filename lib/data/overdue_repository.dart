@@ -17,6 +17,14 @@ class OverdueItem {
   final bool neverPaid;
 
   DateTime? get lastReminded => customer.lastRemindedAt;
+
+  /// Overdue when either limit is reached.
+  static const dayLimit = 7;
+  static const amountLimitPaise = 65000;
+
+  bool get isLate => days >= dayLimit;
+  bool get isBig => customer.balancePaise > amountLimitPaise;
+  bool get isOverdue => isLate || isBig;
 }
 
 class OverdueRepository {

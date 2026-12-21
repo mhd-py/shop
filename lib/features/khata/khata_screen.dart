@@ -36,7 +36,7 @@ class _KhataScreenState extends State<KhataScreen> {
   final _search = TextEditingController();
   late final Stream<List<OverdueItem>> _overdue = widget.overdue.watch();
   bool _overdueView = false;
-  int _minDays = 0;
+  String _filter = 'all';
 
   @override
   void dispose() {
@@ -96,10 +96,9 @@ class _KhataScreenState extends State<KhataScreen> {
 
   Widget _viewToggle() {
     const steps = [
-      (0, 'All due'),
-      (7, '7+ days'),
-      (15, '15+ days'),
-      (30, '30+ days'),
+      ('all', 'All overdue'),
+      ('days', '7+ days'),
+      ('amount', 'Above ₹650'),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -131,8 +130,8 @@ class _KhataScreenState extends State<KhataScreen> {
                   for (final s in steps)
                     ChoiceChip(
                       label: Text(s.$2),
-                      selected: _minDays == s.$1,
-                      onSelected: (_) => setState(() => _minDays = s.$1),
+                      selected: _filter == s.$1,
+                      onSelected: (_) => setState(() => _filter = s.$1),
                     ),
                 ],
               ),
@@ -153,7 +152,9 @@ class _KhataScreenState extends State<KhataScreen> {
         final all = snap.data!;
         final list = all
             .where((o) =>
-                o.days >= _minDays &&
+                o.isOverdue &&
+                (_filter != 'days' || o.isLate) &&
+                (_filter != 'amount' || o.isBig) &&
                 (q.isEmpty ||
                     o.customer.name.toLowerCase().contains(q) ||
                     o.customer.phone.contains(q)))
@@ -163,9 +164,9 @@ class _KhataScreenState extends State<KhataScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                all.isEmpty
-                    ? 'Nobody owes money right now'
-                    : 'No one matches this filter',
+                all.any((o) => o.isOverdue)
+                    ? 'No one matches this filter'
+                    : 'Nobody is overdue right now',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -555,6 +556,9 @@ class _OverdueTile extends StatelessWidget {
                         Text(_since,
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),
+                        if (item.isBig)
+                          Text('Above ₹650',
+                              style: TextStyle(color: Colors.red.shade700)),
                         Text(_reminded, style: theme.textTheme.bodySmall),
                       ],
                     ),
