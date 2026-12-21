@@ -101,13 +101,23 @@ class KhataSummary {
 
 class TopItem {
   const TopItem({
+    required this.productId,
     required this.name,
+    required this.salesPaise,
+    required this.partialProfit,
     required this.pieces,
     required this.packs,
     required this.totalPieces,
     required this.profitPaise,
   });
+  final int? productId;
   final String name;
+
+  /// After returns and the bill discount.
+  final int salesPaise;
+
+  /// True when some of these sales have no cost, so profit leaves them out.
+  final bool partialProfit;
   final int pieces;
   final int packs;
 
@@ -267,11 +277,17 @@ class ReportRepository {
       for (final p in await _db.select(_db.products).get()) p.id: p,
     };
     final map = <String, _Acc>{};
+    final bills = {for (final b in await _bills(r)) b.id: b};
     for (final i in items) {
       final key = i.productId?.toString() ?? 'n:${i.productName}';
       final left = i.quantity - i.returnedQty;
       if (left <= 0) continue;
-      final acc = map.putIfAbsent(key, () => _Acc(i.productName));
+      final acc = map.putIfAbsent(key, () => _Acc(i.productId, i.productName));
+      // This line's share of what was actually charged after the discount.
+      final b = bills[i.billId]!;
+      final net = _prorate(_prorate(i.lineTotalPaise, left, i.quantity),
+          b.totalPaise, b.totalPaise + b.discountPaise);
+      acc.sales += net;
       if (i.unit == SaleUnit.pack) {
         acc.packs += left;
         final size = products[i.productId]?.packSize ?? 1;
@@ -282,20 +298,35 @@ class ReportRepository {
       }
       final c = i.costPaise;
       if (c != null) {
-        acc.profit = (acc.profit ?? 0) +
-            _prorate(i.lineTotalPaise, left, i.quantity) -
-            _prorate(c, left, i.quantity);
+        acc.profit =
+            (acc.profit ?? 0) + net - _prorate(c, left, i.quantity);
+      } else {
+        acc.uncosted = true;
       }
     }
     return map.values
         .map((a) => TopItem(
+              productId: a.productId,
               name: a.name,
+              salesPaise: a.sales,
+              partialProfit: a.uncosted && a.profit != null,
               pieces: a.pieces,
               packs: a.packs,
               totalPieces: a.totalPieces,
               profitPaise: a.profit,
             ))
         .toList();
+  }
+
+  /// Every item sold in the range.
+  Future<List<TopItem>> itemSales(DateRange r) => _aggregateItems(r);
+
+  /// Current products with no sales in the range, most stock first.
+  Future<List<Product>> unsold(DateRange r) async {
+    final sold = {for (final i in await _aggregateItems(r)) i.productId};
+    final products = await _db.select(_db.products).get();
+    return products.where((p) => !sold.contains(p.id)).toList()
+      ..sort((a, b) => b.stock.compareTo(a.stock));
   }
 
   Future<List<TopItem>> topByQuantity(DateRange r, {int limit = 5}) async {
@@ -392,7 +423,10 @@ class ReportRepository {
 }
 
 class _Acc {
-  _Acc(this.name);
+  _Acc(this.productId, this.name);
+  final int? productId;
+  int sales = 0;
+  bool uncosted = false;
   final String name;
   int pieces = 0;
   int packs = 0;

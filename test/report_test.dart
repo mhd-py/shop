@@ -152,6 +152,25 @@ void main() {
     expect(list.last.daysLeft, isNull);
   });
 
+  test('item sales use the discounted amount; unsold lists the rest',
+      () async {
+    await db.into(db.products).insert(ProductsCompanion.insert(
+          name: 'Soap',
+          nameKey: 'soap',
+          costPaise: 2000,
+          sellPiecePaise: 3000,
+        ));
+    await BillRepository(db, clock: () => today).checkout(
+      lines: [CartLine(productId, SaleUnit.piece, 3)], // 2400, cost 1500
+      method: PaymentMethod.upi,
+      discountPaise: 400,
+    );
+    final item = (await reports.itemSales(range)).single;
+    expect(item.salesPaise, 2000);
+    expect(item.profitPaise, 500);
+    expect((await reports.unsold(range)).single.name, 'Soap');
+  });
+
   test('top items by quantity and profit', () async {
     await sell(today, PaymentMethod.cash, [
       CartLine(productId, SaleUnit.piece, 3),

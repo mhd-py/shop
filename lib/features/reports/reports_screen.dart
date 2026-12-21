@@ -3,18 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/money.dart';
 import '../../data/report_repository.dart';
 import '../../data/settings_repository.dart';
+import 'item_sales_page.dart';
 import 'reorder_page.dart';
 
 enum _Period { today, yesterday, week, month, custom }
 
 class _Data {
-  _Data(this.summary, this.previous, this.khata, this.byQty, this.byProfit,
+  _Data(this.summary, this.previous, this.khata, 
       this.stockValue, this.daily);
   final SalesSummary summary;
   final SalesSummary previous;
   final KhataSummary khata;
-  final List<TopItem> byQty;
-  final List<TopItem> byProfit;
   final int stockValue;
   final List<DailySales> daily;
 }
@@ -86,8 +85,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
       await rep.summary(r),
       await rep.summary(_previousRange()),
       await rep.khata(r),
-      await rep.topByQuantity(r),
-      await rep.topByProfit(r),
       await rep.stockValueAtCost(),
       await rep.dailySales(r),
     );
@@ -221,6 +218,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
             )),
           ),
         ),
+        Card(
+          margin: const EdgeInsets.only(top: 8),
+          child: ListTile(
+            leading: const Icon(Icons.list_alt),
+            title: const Text('Item sales'),
+            subtitle: const Text('All items sold, and items not selling'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ItemSalesPage(
+                  reports: widget.reports,
+                  range: _range(),
+                  rangeText: _rangeText()),
+            )),
+          ),
+        ),
         _section(context, 'Compared with ${_rangeText(_previousRange())}', [
           _change('Sales', s.totalPaise, d.previous.totalPaise, formatRupees),
           _change('Bills', s.billCount, d.previous.billCount, (v) => '$v'),
@@ -262,14 +274,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ]),
         _section(context, 'Daily sales', [_chart(context, d.daily)]),
-        _section(context, 'Top items by quantity', [
-          if (d.byQty.isEmpty) _note(context, 'No sales in this period.'),
-          for (final i in d.byQty) _row(i.name, _qty(i)),
-        ]),
-        _section(context, 'Top items by profit', [
-          if (d.byProfit.isEmpty) _note(context, 'No profit data in this period.'),
-          for (final i in d.byProfit) _row(i.name, formatRupees(i.profitPaise!)),
-        ]),
         _section(context, 'Stock', [
           _row('Stock value at cost', formatRupees(d.stockValue), bold: true),
         ]),
@@ -286,13 +290,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
       if (before > 0) text += ' (${(diff.abs() * 100 / before).round()}%)';
     }
     return _row('$label (was ${format(before)})', text);
-  }
-
-  String _qty(TopItem i) {
-    final parts = <String>[];
-    if (i.pieces > 0) parts.add('${i.pieces} pcs');
-    if (i.packs > 0) parts.add('${i.packs} pack${i.packs == 1 ? '' : 's'}');
-    return parts.join(' + ');
   }
 
   Widget _stat(BuildContext context, String label, String value) {
