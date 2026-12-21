@@ -69,10 +69,18 @@ class KhataSummary {
   const KhataSummary({
     required this.outstandingPaise,
     required this.collectedPaise,
+    required this.collectedCashPaise,
+    required this.collectedUpiPaise,
     required this.topDebtors,
   });
   final int outstandingPaise;
   final int collectedPaise;
+  final int collectedCashPaise;
+  final int collectedUpiPaise;
+
+  /// Older payments saved without cash/UPI.
+  int get collectedOtherPaise =>
+      collectedPaise - collectedCashPaise - collectedUpiPaise;
   final List<Customer> topDebtors;
 }
 
@@ -162,11 +170,6 @@ class ReportRepository {
     var profit = 0;
     var costed = 0;
     var discounts = 0;
-    for (final b in bills) {
-      discounts += (b.discountPaise * (b.totalPaise - b.returnedPaise) * 2 +
-              b.totalPaise) ~/
-          (b.totalPaise * 2);
-    }
     final uncosted = <int>{};
     for (final i in items) {
       final c = i.costPaise;
@@ -178,6 +181,13 @@ class ReportRepository {
             _prorate(c, left, i.quantity);
         costed++;
       }
+    }
+
+    for (final b in bills) {
+      if (uncosted.contains(b.id)) continue;
+      discounts += (b.discountPaise * (b.totalPaise - b.returnedPaise) * 2 +
+              b.totalPaise) ~/
+          (b.totalPaise * 2);
     }
 
     return SalesSummary(
@@ -205,17 +215,21 @@ class ReportRepository {
               t.createdAt.isBiggerOrEqualValue(r.start) &
               t.createdAt.isSmallerThanValue(r.end)))
         .get();
-    var collected = 0;
+    var collected = 0, byCash = 0, byUpi = 0;
     for (final e in entries) {
       if (e.type == LedgerType.partialPayment ||
           e.type == LedgerType.fullPayment) {
         collected += e.amountPaise;
+        if (e.method == LedgerMethod.cash) byCash += e.amountPaise;
+        if (e.method == LedgerMethod.upi) byUpi += e.amountPaise;
       }
     }
 
     return KhataSummary(
       outstandingPaise: outstanding,
       collectedPaise: collected,
+      collectedCashPaise: byCash,
+      collectedUpiPaise: byUpi,
       topDebtors: debtors.take(topCount).toList(),
     );
   }

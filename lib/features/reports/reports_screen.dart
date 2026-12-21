@@ -208,7 +208,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Expanded(child: _stat(context, 'Average', formatRupees(s.averagePaise))),
           ],
         ),
-        _section(context, 'Payment split', [
+        _section(context, 'Money received', [
+          _row('Cash', formatRupees(s.cashPaise + d.khata.collectedCashPaise),
+              bold: true),
+          _row('UPI', formatRupees(s.upiPaise + d.khata.collectedUpiPaise),
+              bold: true),
+          if (d.khata.collectedOtherPaise > 0)
+            _row('Khata, method not saved',
+                formatRupees(d.khata.collectedOtherPaise)),
+          _note(context, 'Sales plus Khata repayments.'),
+        ]),
+        _section(context, 'Sales by payment', [
           _row('Cash', formatRupees(s.cashPaise)),
           _row('UPI', formatRupees(s.upiPaise)),
           _row('Khata (credit given)', formatRupees(s.khataPaise)),

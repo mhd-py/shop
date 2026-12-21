@@ -7,6 +7,7 @@ import 'package:shop/data/ledger_repository.dart';
 import 'package:shop/data/report_repository.dart';
 import 'package:shop/data/tables/bill_items.dart';
 import 'package:shop/data/tables/bills.dart';
+import 'package:shop/data/tables/ledger_entries.dart';
 
 void main() {
   late AppDatabase db;
@@ -106,6 +107,19 @@ void main() {
     expect(k.outstandingPaise, 1000);
     expect(k.collectedPaise, 600);
     expect(k.topDebtors.single.name, 'Ravi');
+  });
+
+  test('khata collections are split by cash and UPI', () async {
+    await sell(today, PaymentMethod.khata,
+        [CartLine(productId, SaleUnit.piece, 2)]); // owes 1600
+    final ledger = LedgerRepository(db);
+    await ledger.receivePayment(customerId, 600, method: LedgerMethod.cash);
+    await ledger.receivePayment(customerId, 500, method: LedgerMethod.upi);
+    await ledger.receivePayment(customerId, 100);
+    final k = await reports.khata(DateRange.today(DateTime.now()));
+    expect(k.collectedCashPaise, 600);
+    expect(k.collectedUpiPaise, 500);
+    expect(k.collectedOtherPaise, 100);
   });
 
   test('top items by quantity and profit', () async {
