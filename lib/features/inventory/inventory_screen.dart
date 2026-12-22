@@ -6,6 +6,7 @@ import '../../data/product_extensions.dart';
 import '../../data/product_repository.dart';
 import '../../data/settings_repository.dart';
 import 'product_form_page.dart';
+import 'product_import_page.dart';
 
 enum _Filter { all, low, out }
 
@@ -215,6 +216,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
     if (mounted) _toast('Low stock limit set to $value');
   }
 
+  Future<void> _import() async {
+    final saved = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(builder: (_) => ProductImportPage(repo: widget.repo)),
+    );
+    if (saved != null && mounted) _toast('Imported $saved products');
+  }
+
   // ---------- list helpers ----------
 
   List<Product> _apply(List<Product> all, int limit) {
@@ -347,6 +356,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
           appBar: AppBar(
             title: const Text('Inventory'),
             actions: [
+              IconButton(
+                tooltip: 'Import CSV',
+                icon: const Icon(Icons.upload_file),
+                onPressed: _import,
+              ),
               IconButton(
                 tooltip: 'Low stock limit',
                 icon: const Icon(Icons.notifications_active_outlined),
